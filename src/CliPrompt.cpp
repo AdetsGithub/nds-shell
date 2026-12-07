@@ -1,4 +1,5 @@
 #include "CliPrompt.hpp"
+#include "Development.hpp"
 #include "Shell.hpp"
 
 #include <fstream>
@@ -101,7 +102,11 @@ bool CliPrompt::processKeypad()
 #ifndef NDSH_THREADING
 	scanKeys();
 #endif
-	const auto keys = keysDown();
+	unsigned keys = keysDown();
+#ifdef NDSH_DEV_AGENT
+	unsigned held = keysHeld(), x = 0, y = 0;
+	DevelopmentInput(held, keys, x, y);
+#endif
 
 	if (keys & (KEY_A | KEY_START))
 		handleEnter();
@@ -125,7 +130,12 @@ void CliPrompt::processKeyboard()
 {
 	// this needs to be cast to a char for printing
 	// keep it signed because of the negative value enums to check against!
-	switch (const auto c = keyboardUpdate())
+#ifdef NDSH_DEV_AGENT
+	const auto keyboard_code = ddev_nds_testing() ? DevelopmentKeyboard() : keyboardUpdate();
+#else
+	const auto keyboard_code = keyboardUpdate();
+#endif
+	switch (const auto c = keyboard_code)
 	{
 	case 0: // just in case
 	case NOKEY:
@@ -183,6 +193,7 @@ void CliPrompt::processKeyboard()
 
 void CliPrompt::update()
 {
+	DevelopmentTick();
 	resetKeypressState();
 
 	// only one input device can fire events at a time to reduce multithreaded issues

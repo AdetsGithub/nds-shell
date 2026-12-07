@@ -1,4 +1,5 @@
 #include "Consoles.hpp"
+#include "Development.hpp"
 #include "Shell.hpp"
 #include "Storage.hpp"
 #include "version.h"
@@ -122,6 +123,9 @@ int main()
 #endif
 	Consoles::Init();
 	InitResources();
+#ifdef NDSH_DEV_AGENT
+	DevelopmentInit();
+#endif
 
 	{ // because why not?
 		void PrintVersions();
@@ -146,6 +150,9 @@ int main()
 	std::thread shellThreads[Consoles::NUM_CONSOLES];
 #endif
 
+#if defined(NDSH_DEV_AGENT) && !defined(NDSH_DEV_LAUNCHER)
+	Shell{0}.StartPrompt();
+#endif
 	// Main thread: Handle console switching and key scanning.
 	while (pmMainLoop())
 	{
@@ -159,10 +166,14 @@ int main()
 		// since they all are run sequentially.
 		scanKeys();
 
+		DevelopmentTick();
 		const auto down = keysDown();
 		const auto console = Consoles::GetFocusedConsole();
 
 		if ((down & KEY_START)
+#ifdef NDSH_DEV_LAUNCHER
+			&& false
+#endif
 #ifdef NDSH_MULTICONSOLE
 			&& !running[console]
 #endif

@@ -38,6 +38,9 @@ set(NDSH_SSL_BACKEND "WolfSSL" CACHE STRING "SSL backend to use for libcurl/libs
 set_property(CACHE NDSH_SSL_BACKEND PROPERTY STRINGS "WolfSSL" "MbedTLS")
 message(STATUS "**** Selected SSL backend: '${NDSH_SSL_BACKEND}'")
 
+option(NDSH_DEV_AGENT "Enable authenticated DSi development agent (GPL development edition)" OFF)
+option(NDSH_DEV_LAUNCHER "Run only the development launcher" OFF)
+
 ## validation
 if(NDSH_DSI_NATIVE_SD AND NOT NDS_TOOLCHAIN_VENDOR STREQUAL "blocks")
 	message(FATAL_ERROR "Native DSi SD policy requires BlocksDS.")
@@ -177,3 +180,22 @@ endif()
 
 ## turn the ELF into an NDS file
 nds_create_rom(nds-shell)
+
+# Development editions are separate opt-in ROMs, with the pinned GPL loader.
+if(NDSH_DEV_AGENT)
+    if(NOT NDSH_DSI_NATIVE_SD)
+        message(FATAL_ERROR "Development agent requires native DSi SD preset")
+    endif()
+    enable_language(C)
+    set(DEV_LOADER "${CMAKE_BINARY_DIR}/dev-loader")
+    execute_process(COMMAND "${CMAKE_SOURCE_DIR}/devkit/build-loader.sh" "${DEV_LOADER}"
+        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" COMMAND_ERROR_IS_FATAL ANY)
+    target_sources(nds-shell PRIVATE src/Development.cpp devkit/src/boot.c devkit/src/core.c devkit/src/crypto.c
+        devkit/src/nds.c devkit/src/launch.c devkit/src/capture.c
+        devkit/third_party/hbmenu/nds_loader_arm9.c "${DEV_LOADER}/load_bin.c")
+    target_include_directories(nds-shell PRIVATE devkit/include devkit/third_party/hbmenu "${DEV_LOADER}")
+    target_compile_definitions(nds-shell PRIVATE NDSH_DEV_AGENT _NO_BOOTSTUB_)
+    if(NDSH_DEV_LAUNCHER)
+        target_compile_definitions(nds-shell PRIVATE NDSH_DEV_LAUNCHER)
+    endif()
+endif()

@@ -30,6 +30,22 @@
 			"cacheVariables": {
 				"NDSH_DSI_NATIVE_SD": "ON"
 			}
+		},
+		{
+			"name": "blocksds-dsi-dev",
+			"inherits": "blocksds-dsi",
+			"binaryDir": "${sourceDir}/build/blocksds-dsi-dev",
+			"cacheVariables": {
+				"NDSH_DEV_AGENT": "ON"
+			}
+		},
+		{
+			"name": "blocksds-dsi-launcher",
+			"inherits": "blocksds-dsi-dev",
+			"binaryDir": "${sourceDir}/build/blocksds-dsi-launcher",
+			"cacheVariables": {
+				"NDSH_DEV_LAUNCHER": "ON"
+			}
 		}
 	]
 }

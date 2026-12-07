@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: MIT
+#include "Development.hpp"
+#include "Lexer.hpp"
+#include "Parser.hpp"
+#include "version.h"
+#include <cerrno>
+#include <cstdio>
+#include <cstring>
+#include <nds.h>
+
+static unsigned input_events, touch_down, touch_x, touch_y;
+
+static int test(const char *name, char *result, size_t capacity)
+{
+	if (std::strcmp(name, "input-check") == 0)
+	{
+		std::snprintf(result, capacity, "{\"input_events\":%u}", input_events);
+		return input_events ? 0 : EIO;
+	}
+	if (std::strcmp(name, "smoke") != 0)
+		return ENOENT;
+	input_events = 0;
+	std::vector<Token> tokens;
+	std::vector<IoRedirect> redirects;
+	std::vector<EnvAssign> assignments;
+	std::vector<std::string> arguments;
+	Env environment;
+	if (!LexLine(tokens, "echo DSiDev > sd:/DSiDev/work/results/smoke.txt", environment) ||
+		!ParseTokens(tokens, redirects, assignments, arguments) || arguments.size() != 2 || redirects.size() != 1)
+		return EIO;
+	// The fixture is controlled text only, never a user's shell session.
+	std::printf("\e[2J\e[HDSiDev nds-shell test\nBuild: %s\nParser: PASS\n", GIT_HASH);
+	std::snprintf(result, capacity, "{\"test\":\"smoke\",\"parser\":true,\"build\":\"%s\"}", GIT_HASH);
+	return 0;
+}
+void DevelopmentInit()
+{
+	DdevHooks hooks{ddev_nds_launch, test, ddev_nds_capture};
+#ifdef NDSH_DEV_LAUNCHER
+	const char *application = "launcher";
+#else
+	const char *application = "nds-shell";
+#endif
+	const int result = ddev_nds_init(application, GIT_REVISION, &hooks);
+	std::printf("DSiDev: %s\n", result ? "config missing or invalid" : "waiting for laptop");
+}
+void DevelopmentTick()
+{
+	ddev_nds_tick();
+	if (((~REG_KEYINPUT) & (KEY_L | KEY_R | KEY_SELECT)) == (KEY_L | KEY_R | KEY_SELECT))
+	{
+		ddev_nds_stop();
+		std::printf("DSiDev stopped by physical controls.\n");
+	}
+}
+void DevelopmentInput(unsigned &held, unsigned &pressed, unsigned &x, unsigned &y)
+{
+	ddev_nds_input(&held, &pressed, &x, &y);
+	if (ddev_nds_testing() && pressed)
+		++input_events;
+	touch_down = ddev_nds_testing() && (pressed & KEY_TOUCH);
+	touch_x = x;
+	touch_y = y;
+}
+
+int DevelopmentKeyboard()
+{
+	return touch_down ? keyboardGetKey(touch_x, touch_y) : 0;
+}

@@ -2,6 +2,7 @@
 #include "CliPrompt.hpp"
 #include "Commands.hpp"
 #include "Consoles.hpp"
+#include "Development.hpp"
 #include "Lexer.hpp"
 #include "Parser.hpp"
 #include "Storage.hpp"
@@ -33,9 +34,13 @@ Shell::Shell(const int console)
 	std::error_code ec;
 	env.emplace("PWD", fs::current_path(ec).string());
 	const std::string root{FilesystemRoot()};
+#ifdef NDSH_DEV_AGENT
+	env.emplace("DONT_SAVE_HISTORY", "1");
+#else
 	prompt.setLineHistoryFromFile(root + ".ndsh_history");
 	if (fs::exists(root + ".ndshrc", ec))
 		SourceFile(root + ".ndshrc");
+#endif
 }
 
 Shell::~Shell()
@@ -280,7 +285,10 @@ void Shell::StartPrompt()
 
 		if (prompt.enterPressed())
 		{
-			ProcessLine(prompt.getInput());
+#ifdef NDSH_DEV_AGENT
+			if (!ddev_nds_testing())
+#endif
+				ProcessLine(prompt.getInput());
 			prompt.prepareForNextLine();
 			prompt.printFullPrompt(false);
 		}
