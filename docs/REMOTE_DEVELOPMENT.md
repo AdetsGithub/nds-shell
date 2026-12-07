@@ -160,6 +160,21 @@ repository; `third_party/dsidev/ORIGIN.txt` records the revision.
 
 ## Validation status
 
+**Physical acceptance completed.** The DSi is running nds-shell `929fec6` and
+responding to authenticated commands. Both applications were deployed and launched
+over Wi-Fi, identified their exact revisions, ran controlled tests and returned
+screen images. Native SD create/read/replace/delete and host-service restart
+recovery passed. The corrected keyboard capture was visually inspected, and the
+final build passed its smoke test and recorded both injected input events.
+Evidence is retained under `local/dsidev/acceptance/`. The chronological records
+below include earlier failures and their subsequent corrections.
+
+For future tasks, leave the current development ROM running, the DSi open and
+charged, and the laptop awake with DSi-Link active. Run
+`scripts/remote-deploy.sh nds-shell` or `scripts/remote-deploy.sh DSiSSH` after
+committing changes. No SD-card movement or console input is needed for routine
+deployment and testing. A complete console freeze still needs manual recovery.
+
 Native sanitizer tests cover file safety and recovery. The actual C transport
 also runs against the Python HTTP service on Linux for transfer/read-back,
 listing/deletion and authenticated protocol interoperability. Cross-builds and
@@ -194,9 +209,8 @@ The initial card installation was read-back verified and safely unmounted:
 
 The installed launcher predates the subsequent sustained Wi-Fi-failure retry
 change. It remains the initial recovery launcher; newly deployed applications
-include that retry policy. Physical handoff, reconnection, input/capture results
-and service-restart recovery on the real console remain **unverified** until
-the user launches the installed ROM and the device reports to the host.
+include that retry policy. At that initial checkpoint, physical handoff and testing had not yet been
+verified; the subsequent records below document their completion.
 
 ### Native SD startup correction
 
@@ -255,3 +269,9 @@ SDK's signed 24.8 scroll state (`929fec6`), and that revision is being checked o
 hardware. Both applications' deployment/test paths have otherwise completed on
 the physical console; a complete CPU crash still required the documented manual
 power-cycle recovery.
+
+Final physical check of `929fec6`: the ROM launched and reconnected automatically,
+its smoke test passed, the keyboard image now matches the bottom-screen position,
+and the final input test recorded two events. After another host-service restart,
+remote ping returned ready and the device reported the same running revision
+with no queued work. No additional user input was needed after crash recovery.
