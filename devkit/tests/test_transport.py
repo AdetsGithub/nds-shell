@@ -57,6 +57,12 @@ class TransportTests(unittest.TestCase):
                 process=subprocess.Popen([sys.executable,str(ROOT/"devkit/host/dsidev.py"),"--state",str(state),"--port",str(port),"serve","--bind","127.0.0.1"],stdout=subprocess.PIPE)
                 self.assertTrue(process.stdout.readline())
                 self.assertEqual(client.command("ping"),b"ready")
+                process.terminate();process.wait(timeout=5)
+                time.sleep(2.5)  # The idle client encounters a refused connection.
+                agent.test_advance(31000)
+                deadline=time.monotonic()+2
+                while not agent.test_reconnects() and time.monotonic()<deadline:time.sleep(.01)
+                self.assertGreater(agent.test_reconnects(),0)
             finally:
                 stopped.set()
                 if 'worker' in locals():worker.join(timeout=5)
