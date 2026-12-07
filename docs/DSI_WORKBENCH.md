@@ -427,7 +427,14 @@ successfully, but the overwrite test exposed another SDK limitation: `fopen`
 ignored the exclusive `x` mode. Destination creation now uses explicit
 `open(O_WRONLY | O_CREAT | O_EXCL)` without `O_TRUNC`, then `fdopen`. The fixture
 changes the source before a second copy so unchanged destination content is
-also checked. Physical verification of this revised creation path is pending.
+also checked. Physical build `6babc50` demonstrated that the driver ignores
+`O_EXCL` too. The copy primitive now checks the destination with `lstat` before
+opening it, with no cooperative tick between those operations. The workbench
+runs file operations on a single thread. This fallback is not an atomic
+creation guarantee for other concurrent writers; operating systems supporting
+`O_EXCL` still enforce that flag. Native tests also model a driver ignoring the
+flag and require existing files and dangling links to remain untouched.
+Physical verification of the explicit guard is pending.
 
 The same build's physical `find` fixture traversed 1,269 entries and found both
 `sd:/BOOT.NDS` and `sd:/GBA`. Native tests completed with ASan/UBSan and all 14

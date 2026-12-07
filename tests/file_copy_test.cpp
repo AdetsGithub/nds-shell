@@ -1,8 +1,27 @@
 #include "FileCopy.hpp"
 #include <cassert>
+#include <cerrno>
+#include <cstdarg>
+#include <fcntl.h>
 #include <filesystem>
 #include <fstream>
 #include <unistd.h>
+#ifdef NDSH_TEST_IGNORED_EXCL
+// Model the physical DSi driver: accept open flags but ignore exclusivity.
+extern "C" int __real_open(const char *, int, ...);
+extern "C" int __wrap_open(const char *path, int flags, ...)
+{
+	mode_t mode = 0;
+	if (flags & O_CREAT)
+	{
+		va_list args;
+		va_start(args, flags);
+		mode = va_arg(args, int);
+		va_end(args);
+	}
+	return __real_open(path, flags & ~O_EXCL, mode);
+}
+#endif
 static std::string Read(const std::filesystem::path &path)
 {
 	std::ifstream input(path, std::ios::binary);
@@ -27,6 +46,9 @@ int main()
 	assert(CopyFileExclusive(source.string(), target.string()) == EEXIST && Read(target) == data);
 	data = "changed source";
 	assert(CopyFileExclusive(source.string(), source.string()) != 0 && Read(source) == data);
+	fs::create_symlink(root / "absent", root / "link");
+	assert(CopyFileExclusive(source.string(), (root / "link").string()) == EEXIST);
+	assert(!fs::exists(root / "absent"));
 	assert(CopyFileExclusive(root.string(), (root / "bad").string()) != 0 && !fs::exists(root / "bad"));
 	assert(CopyFileExclusive((root / "missing").string(), (root / "bad").string()) != 0);
 	assert(CopyFileExclusive(source.string(), (root / "missing/bad").string()) != 0);

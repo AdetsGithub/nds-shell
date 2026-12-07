@@ -122,3 +122,7 @@ g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
     -fno-omit-frame-pointer -g -Iinclude src/FileCopy.cpp tests/file_copy_test.cpp \
     -o .cache/tests/file-copy
 .cache/tests/file-copy
+g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
+    -fno-omit-frame-pointer -g -DNDSH_TEST_IGNORED_EXCL -Iinclude \
+    src/FileCopy.cpp tests/file_copy_test.cpp -Wl,--wrap=open -o .cache/tests/file-copy-sdk
+.cache/tests/file-copy-sdk

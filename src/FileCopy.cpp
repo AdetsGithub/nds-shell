@@ -17,6 +17,12 @@ int CopyFileExclusive(const std::string &source, const std::string &destination,
 		return errno;
 	if (!S_ISREG(metadata.st_mode))
 		return EINVAL;
+	// Native DSi FAT also ignores O_EXCL. No cooperative tick or other writer
+	// runs between this check and open; retain O_EXCL for kernels supporting it.
+	if (!lstat(destination.c_str(), &metadata))
+		return EEXIST;
+	if (errno != ENOENT)
+		return errno ? errno : EIO;
 	FILE *input = std::fopen(source.c_str(), "rb");
 	if (!input)
 		return errno ? errno : EIO;
