@@ -173,3 +173,19 @@ old configuration. Run it with:
 ```sh
 ./scripts/container.sh -c 'python3 scripts/check-curl-config.py'
 ```
+
+## Physical result for 920f0ad
+
+After distinguishing the two ROMs, the user confirmed testing `920f0ad`.
+`wifi connect DSi-Link` still reported SSID not found. `wifi status` correctly
+reported Cannot connect; all IPv4 settings were zero. Curl progressed past
+close-on-exec and failed to connect to `10.42.0.1:8000` with no configured IP.
+Thus the curl compatibility change removed the original blocker, but the
+longer manual scan has not resolved discovery on the console.
+
+The next diagnostic is `wifi auto`, followed immediately by `ipinfo` and the
+HTTP probe without an intervening scan. This tests the firmware-profile path
+that previously produced DHCP leases on the laptop. The working DSiSSH target
+selection code also provides a comparison: it examines APs continuously while
+searching rather than relying on a single end-of-scan snapshot. This remains a
+hypothesis to investigate, not a confirmed cause of the discovery failure.
