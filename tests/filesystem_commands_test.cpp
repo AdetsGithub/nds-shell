@@ -34,6 +34,9 @@ void Commands::wifi(const Context &)
 void Commands::tcp(const Context &)
 {
 }
+void Commands::netcheck(const Context &)
+{
+}
 std::ostream &operator<<(std::ostream &out, const in_addr &)
 {
 	return out;

@@ -8,6 +8,8 @@
 #include "Inventory.hpp"
 #include "LaunchPolicy.hpp"
 #include "Lexer.hpp"
+#include "Monotonic.hpp"
+#include "NetworkProbe.hpp"
 #include "Parser.hpp"
 #include "Storage.hpp"
 #include "WorkbenchLayout.hpp"
@@ -42,6 +44,35 @@ static int idle()
 
 static int test(const char *name, char *result, size_t capacity)
 {
+	if (std::strcmp(name, "network") == 0)
+	{
+		// Fixed laptop-owned fixtures only. Never reenter the agent during a hook.
+		const NetworkProbe::Hooks hooks{
+			MonotonicMilliseconds,
+			[]()
+			{
+				swiWaitForVBlank();
+				return true;
+			}};
+		const auto open = NetworkProbe::Tcp("10.42.0.1", 2224, 1500, hooks);
+		const auto refused = NetworkProbe::Tcp("10.42.0.1", 1, 1500, hooks);
+		std::ofstream output("sd:/DSiDev/work/results/network.tsv");
+		output << "address\tport\tstate\tms\terrno\n";
+		output << "10.42.0.1\t2224\t" << NetworkProbe::StateName(open.state) << '\t' << open.elapsed_ms << '\t'
+			   << open.error << '\n';
+		output << "10.42.0.1\t1\t" << NetworkProbe::StateName(refused.state) << '\t' << refused.elapsed_ms << '\t'
+			   << refused.error << '\n';
+		output.close();
+		if (!output)
+			return EIO;
+		std::snprintf(
+			result,
+			capacity,
+			"{\"open\":\"%s\",\"closed\":\"%s\"}",
+			NetworkProbe::StateName(open.state),
+			NetworkProbe::StateName(refused.state));
+		return open.state == NetworkProbe::State::Open && refused.state == NetworkProbe::State::Refused ? 0 : EIO;
+	}
 	if (std::strcmp(name, "catalog") == 0)
 	{
 		std::vector<GameEntry> entries;

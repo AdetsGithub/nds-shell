@@ -80,6 +80,8 @@ set(NDSH_SOURCES
 	src/Lexer.cpp
 	src/Parser.cpp
 	src/NetUtils.cpp
+	src/NetworkProbe.cpp
+	src/commands/netcheck.cpp
 	src/PrintVersions.cpp
 	src/commands/filesystem.cpp
 	src/commands/tcp.cpp

@@ -127,3 +127,9 @@ order. `games @1` shows the first game's path, `play --plan @1` previews its
 launch configuration, and `play @1` launches it using the existing-save policy.
 Indexes are rebuilt from the current directory contents; list again after adding
 or renaming games. Full paths still work for games elsewhere on the SD card.
+
+`netcheck [-t milliseconds] <IPv4> <port...>` checks TCP reachability from the DSi
+and prints a tab-separated report. It accepts 1–16 explicit ports, uses a default
+1500 ms deadline per port (maximum 5000), and sends no application payload.
+Press B to cancel. For example:
+`netcheck 10.42.0.1 2224 8001 > sd:/Workbench/reports/laptop.tsv`.

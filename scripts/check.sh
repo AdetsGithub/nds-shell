@@ -26,7 +26,7 @@ devkit/tests/check.sh
 
 g++ -std=c++23 -Wall -Wextra -Werror -Wformat=2 -Wno-unused-parameter \
     -fsanitize=address,undefined -fno-omit-frame-pointer -g -DNDSH_DEV_AGENT \
-    -Itests/development-stubs -Iinclude -Idevkit/include src/Development.cpp src/HashArt.cpp src/LaunchPolicy.cpp src/GameCatalog.cpp src/BinaryTools.cpp src/WorkbenchLayout.cpp src/FileHash.cpp .cache/tests/shared-crypto.o \
+    -Itests/development-stubs -Iinclude -Idevkit/include src/Development.cpp src/NetworkProbe.cpp src/HashArt.cpp src/LaunchPolicy.cpp src/GameCatalog.cpp src/BinaryTools.cpp src/WorkbenchLayout.cpp src/FileHash.cpp .cache/tests/shared-crypto.o \
     src/Lexer.cpp src/Parser.cpp src/Inventory.cpp tests/development_test.cpp -o .cache/tests/development
 .cache/tests/development > .cache/tests/development-result.log
 printf '%s\n' 'Development smoke-test formatting and command-idle checks passed (ASan/UBSan).'
@@ -75,3 +75,13 @@ g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
     -fno-omit-frame-pointer -g -Iinclude src/GameCatalog.cpp src/LaunchPolicy.cpp tests/game_catalog_test.cpp \
     -o .cache/tests/game-catalog
 .cache/tests/game-catalog
+
+g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
+    -fno-omit-frame-pointer -g -Iinclude src/NetworkProbe.cpp tests/network_probe_test.cpp \
+    -Wl,--wrap=connect,--wrap=select -o .cache/tests/network-probe
+.cache/tests/network-probe
+
+g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
+    -fno-omit-frame-pointer -g -Iinclude -Itests/stubs src/commands/netcheck.cpp \
+    src/NetworkProbe.cpp tests/netcheck_commands_test.cpp -o .cache/tests/netcheck-commands
+.cache/tests/netcheck-commands

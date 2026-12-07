@@ -24,6 +24,7 @@ struct Context
 
 // these are defined in commands/*.cpp
 void wifi(const Context &);
+void netcheck(const Context &);
 void sha256sum(const Context &);
 void fingerprint(const Context &);
 void hexdump(const Context &);

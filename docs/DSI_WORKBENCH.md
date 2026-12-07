@@ -174,3 +174,34 @@ classification policy, while catalog discovery stays read-only.
 
 The named `catalog` hardware test writes a metadata-only table to
 `results/games.tsv` inside the development workspace.
+
+## Portable TCP field checks
+
+`netcheck [-t milliseconds] IPv4 port...` makes one nonblocking TCP connection
+attempt per supplied port and closes it without sending or reading application
+data. It prints `address`, `port`, `state`, elapsed `ms`, and platform `errno` as
+TSV. States distinguish open, refused, timeout, cancelled, and other errors.
+Elapsed connect time includes scheduling; it is not an ICMP round-trip measure.
+
+Targets use strict decimal dotted IPv4. There are no DNS lookups, automatic
+subnet discovery, port ranges, retries, or implicit targets. A request contains
+1–16 ports and a 1–5000 ms deadline per port (1500 ms default). The command keeps
+the development agent serviced between polls, yields to the SDK, and lets B
+cancel remaining attempts. Parsing, socket lifetime and deadline handling live
+in `NetworkProbe.cpp`; the command supplies clock/input hooks. Native tests use
+local listeners and deterministic syscall wrappers for timeout/cancellation,
+including 32-bit clock wrap. A real listener confirms no application bytes are
+sent.
+
+This provides a portable endpoint for checking a service from the DSi's physical
+location and network route. Save snapshots alongside field notes:
+
+```sh
+ipinfo > sd:/Workbench/reports/location-ip.txt
+netcheck -t 1000 10.42.0.1 2224 8001 > sd:/Workbench/reports/location-tcp.tsv
+sha256sum sd:/Workbench/reports/location-tcp.tsv > sd:/Workbench/manifests/location-tcp.sha256
+```
+
+The fixed `network` hardware fixture tests only the laptop's disposable SSH
+listener (`10.42.0.1:2224`) and a verified non-listening laptop port (`:1`). It
+writes `results/network.tsv`. It avoids reentering the agent from a test hook.

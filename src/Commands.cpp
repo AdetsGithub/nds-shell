@@ -192,6 +192,7 @@ const Map MAP{
 	{"ip", ip},
 	{"ipinfo", ipinfo},
 	{"tcp", tcp},
+	{"netcheck", netcheck},
 #ifdef NDSH_CURL
 	{"curl", curl},
 #endif

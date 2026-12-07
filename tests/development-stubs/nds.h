@@ -8,3 +8,7 @@ inline int keyboardGetKey(unsigned, unsigned)
 {
 	return 'x';
 }
+
+inline void swiWaitForVBlank()
+{
+}
