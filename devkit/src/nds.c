@@ -94,6 +94,10 @@ int ddev_nds_init(const char *application, const char *revision, const DdevHooks
     if (rc)
         return rc;
     net.nonce_ready = 1;
+#ifdef __NDS__
+    if (!(TIMER_CR(LIBNDS_TIMER_SYSTEM_COUNTER) & TIMER_ENABLE))
+        systemCounterSetup();
+#endif
     net.sequence_lo = 1;
     net.enabled = 1;
     return 0;

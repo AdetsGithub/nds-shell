@@ -11,6 +11,6 @@ The development editions link this GPL loader and are distributed under GPLv2
 or later as combined programs. MIT source files retain their MIT licences.
 Normal application builds do not include the loader or development agent.
 
-Local changes: none. Built with _NO_BOOTSTUB_; this does not overwrite the
+Local changes: loader header includes its required SDK and bool types. Built with _NO_BOOTSTUB_; this does not overwrite the
 console's BOOT.NDS or install the upstream exception/return-to-menu stubs.
 The wrapper always passes explicit argv and only launches native-SD paths.

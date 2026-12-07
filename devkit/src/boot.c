@@ -52,7 +52,8 @@ static int load(const char *name, char *path, size_t capacity) {
 }
 int ddev_boot_pending(const char *path) {
     char recovering[240];
-    if (!load("sd:/DSiDev/recovering", recovering, sizeof recovering) && !strcmp(path, recovering)) {
+    if (!load("sd:/DSiDev/recovering", recovering, sizeof recovering) &&
+        !strcmp(path, recovering)) {
         remove("sd:/DSiDev/recovering");
         return 0;
     }

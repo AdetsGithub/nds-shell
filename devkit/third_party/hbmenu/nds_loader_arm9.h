@@ -22,6 +22,9 @@
 #ifndef NDS_LOADER_ARM9_H
 #define NDS_LOADER_ARM9_H
 
+#include <nds/ndstypes.h>
+#include <stdbool.h>
+
 
 #ifdef __cplusplus
 extern "C" {
