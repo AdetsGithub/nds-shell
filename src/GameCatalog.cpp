@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "GameCatalog.hpp"
+#include "GbaPolicy.hpp"
+#include "LaunchPolicy.hpp"
 #include <algorithm>
 #include <cerrno>
 #include <charconv>
@@ -14,7 +16,13 @@ static std::string FoldAscii(std::string value)
 			c += 'a' - 'A';
 	return value;
 }
-int ListNdsGames(const std::string &directory, std::vector<GameEntry> &games, size_t limit)
+enum class Format
+{
+	Nds,
+	Gba
+};
+
+static int ListGames(const std::string &directory, Format format, std::vector<GameEntry> &games, size_t limit)
 {
 	games.clear();
 	std::error_code ec;
@@ -32,17 +40,36 @@ int ListNdsGames(const std::string &directory, std::vector<GameEntry> &games, si
 		}
 		const auto name = it->path().filename().string();
 		const auto extension = FoldAscii(it->path().extension().string());
-		if (!name.empty() && name.front() != '.' && (extension == ".nds" || extension == ".srl") &&
+		const bool candidate = format == Format::Nds ? extension == ".nds" || extension == ".srl"
+													 : extension == ".gba" || extension == ".agb";
+		if (!name.empty() && name.front() != '.' && candidate &&
 			it->symlink_status(ec).type() == fs::file_type::regular)
 		{
-			GameEntry game{it->path().string(), {}};
-			const int error = ReadNdsImage(game.path, game.image);
-			if (error && error != EINVAL)
+			GameEntry game{it->path().string(), {}, {}};
+			int error;
+			bool include = false;
+			if (format == Format::Nds)
+			{
+				NdsImage image;
+				error = ReadNdsImage(game.path, image);
+				include = !error && IsDsCardImage(image);
+				game.title = std::move(image.title);
+				game.game_code = std::move(image.game_code);
+			}
+			else
+			{
+				GbaImage image;
+				error = ReadGbaImage(game.path, image);
+				include = !error;
+				game.title = std::move(image.title);
+				game.game_code = std::move(image.game_code);
+			}
+			if (error && error != EINVAL && error != ENOTSUP)
 			{
 				games.clear();
 				return error;
 			}
-			if (!error && IsDsCardImage(game.image))
+			if (include)
 			{
 				if (games.size() == limit)
 				{
@@ -75,6 +102,15 @@ int ListNdsGames(const std::string &directory, std::vector<GameEntry> &games, si
 		});
 	return 0;
 }
+int ListNdsGames(const std::string &directory, std::vector<GameEntry> &games, size_t limit)
+{
+	return ListGames(directory, Format::Nds, games, limit);
+}
+int ListGbaGames(const std::string &directory, std::vector<GameEntry> &games, size_t limit)
+{
+	return ListGames(directory, Format::Gba, games, limit);
+}
+
 int SelectGame(std::string reference, const std::vector<GameEntry> &games, std::string &path)
 {
 	path.clear();

@@ -116,6 +116,19 @@ static int InstallConfiguration(const std::string &configuration)
 		return EIO;
 	return ddev_replace(temporary.c_str(), target);
 }
+static int ResolveSelection(const std::string &reference, bool gba, std::string &path)
+{
+	if (!reference.starts_with('@'))
+	{
+		path = reference;
+		return 0;
+	}
+	std::vector<GameEntry> entries;
+	const int error = gba ? ListGbaGames("sd:/GBA", entries) : ListNdsGames("sd:/NDS", entries);
+	if (error)
+		return error;
+	return SelectGame(reference, entries, path);
+}
 void games(const Context &ctx)
 {
 	if (!Shell::fsInitialized())
@@ -123,26 +136,31 @@ void games(const Context &ctx)
 		ctx.err << "games: fs not initialized\n";
 		return;
 	}
-	if (ctx.args.size() > 2 || (ctx.args.size() == 2 && !ctx.args[1].starts_with('@')))
+	const bool gba = ctx.args.size() > 1 && ctx.args[1] == "gba";
+	const size_t selection = gba ? 2 : 1;
+	if (ctx.args.size() > selection + 1 || (ctx.args.size() == selection + 1 && !ctx.args[selection].starts_with('@')))
 	{
-		ctx.err << "usage: games [@index]\n";
+		ctx.err << "usage: games [gba] [@index]\n";
 		return;
 	}
 	std::vector<GameEntry> entries;
-	int error = ListNdsGames("sd:/NDS", entries);
-	if (!error && ctx.args.size() == 2)
+	int error = gba ? ListGbaGames("sd:/GBA", entries) : ListNdsGames("sd:/NDS", entries);
+	if (!error && ctx.args.size() == selection + 1)
 	{
 		std::string path;
-		error = SelectGame(ctx.args[1], entries, path);
+		error = SelectGame(ctx.args[selection], entries, path);
 		if (!error)
 			ctx.out << path << '\n';
 	}
 	else if (!error)
 	{
-		ctx.out << "DS games: sd:/NDS\n";
+		ctx.out << (gba ? "GBA games: sd:/GBA\n" : "DS games: sd:/NDS\n");
 		for (size_t i = 0; i < entries.size(); ++i)
-			ctx.out << i + 1 << "  " << entries[i].image.title << " [" << entries[i].image.game_code << "]\n";
-		ctx.out << "games @1: path; play --plan @1: preview\nplay @1: launch with existing save\n";
+			ctx.out << i + 1 << "  " << entries[i].title << " [" << entries[i].game_code << "]\n";
+		if (gba)
+			ctx.out << "games gba @1: path; gba --plan @1: preview\ngba @1: launch through runner\n";
+		else
+			ctx.out << "games @1: path; play --plan @1: preview\nplay @1: launch with existing save\n";
 	}
 	if (error)
 		ctx.err << "games: " << std::strerror(error) << '\n';
@@ -157,11 +175,14 @@ void gba(const Context &ctx)
 	const bool dry = ctx.args.size() == 3 && ctx.args[1] == "--plan";
 	if (!dry && ctx.args.size() != 2)
 	{
-		ctx.err << "usage: gba [--plan] <game.gba>\n";
+		ctx.err << "usage: gba [--plan] <game.gba|@index>\n";
 		return;
 	}
 	GbaLaunchPlan plan;
-	int error = PlanGbaLaunch(ctx.args[dry ? 2 : 1], CurrentDirectory(), plan);
+	std::string selected;
+	int error = ResolveSelection(ctx.args[dry ? 2 : 1], true, selected);
+	if (!error)
+		error = PlanGbaLaunch(selected, CurrentDirectory(), plan);
 	if (!error && dry)
 	{
 		ctx.out << plan.configuration;
@@ -194,19 +215,8 @@ void play(const Context &ctx)
 		return;
 	}
 	GameLaunchPlan plan;
-	std::string selected = ctx.args[dry ? 2 : 1];
-	int error = 0;
-	if (selected.starts_with('@'))
-	{
-		std::vector<GameEntry> entries;
-		error = ListNdsGames("sd:/NDS", entries);
-		if (!error)
-		{
-			std::string path;
-			error = SelectGame(selected, entries, path);
-			selected = std::move(path);
-		}
-	}
+	std::string selected;
+	int error = ResolveSelection(ctx.args[dry ? 2 : 1], false, selected);
 	if (!error)
 		error = PlanGameLaunch(selected, CurrentDirectory(), plan);
 	if (!error && dry)

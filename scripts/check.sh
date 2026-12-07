@@ -72,7 +72,7 @@ g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
 .cache/tests/hash-art
 
 g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
-    -fno-omit-frame-pointer -g -Iinclude src/GameCatalog.cpp src/LaunchPolicy.cpp tests/game_catalog_test.cpp \
+    -fno-omit-frame-pointer -g -Iinclude src/GameCatalog.cpp src/GbaPolicy.cpp src/LaunchPolicy.cpp tests/game_catalog_test.cpp \
     -o .cache/tests/game-catalog
 .cache/tests/game-catalog
 

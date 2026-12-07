@@ -141,6 +141,16 @@ int main()
 	assert(err.str().empty() && launched.empty());
 	assert(out.str().find("HOMEBREW_ARG=sd:/GBA/game.gba\n") != std::string::npos);
 	assert(Read("sd:/_nds/nds-bootstrap.ini") == "GBA configuration baseline\n");
+	args = {"games", "gba", "@1"};
+	out.str("");
+	Commands::games(ctx);
+	assert(out.str() == "sd:/GBA/game.gba\n");
+	args = {"gba", "--plan", "@1"};
+	out.str("");
+	Commands::gba(ctx);
+	assert(err.str().empty());
+	assert(out.str().find("HOMEBREW_ARG=sd:/GBA/game.gba\n") != std::string::npos);
+	assert(Read("sd:/_nds/nds-bootstrap.ini") == "GBA configuration baseline\n");
 	args = {"gba", "sd:/GBA/game.gba"};
 	Commands::gba(ctx);
 	assert(launched == "sd:/_nds/nds-bootstrap-hb-release.nds");

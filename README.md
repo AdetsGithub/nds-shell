@@ -151,3 +151,7 @@ must succeed before a command runs, and nested scripts restore their caller's
 streams. Input redirection supports fd 0; output supports fd 1 and 2. Chaining
 operators and pipelines are explicitly rejected until their execution semantics
 are implemented.
+
+`games gba` lists GBA images in `sd:/GBA`. Use `games gba @1` for a full path,
+`gba --plan @1` to preview the selection, or `gba @1` to launch it. GBA indexes
+are separate from DS indexes and follow the same current-filename ordering.

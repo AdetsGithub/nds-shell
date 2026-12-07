@@ -142,17 +142,18 @@ static int test(const char *name, char *result, size_t capacity)
 				   ? 0
 				   : EIO;
 	}
-	if (std::strcmp(name, "catalog") == 0)
+	if (std::strcmp(name, "catalog") == 0 || std::strcmp(name, "gba-catalog") == 0)
 	{
 		std::vector<GameEntry> entries;
-		const int error = ListNdsGames("sd:/NDS", entries);
+		const bool gba = std::strcmp(name, "gba-catalog") == 0;
+		const int error = gba ? ListGbaGames("sd:/GBA", entries) : ListNdsGames("sd:/NDS", entries);
 		if (error)
 			return error;
-		std::ofstream output("sd:/DSiDev/work/results/games.tsv");
+		std::ofstream output(gba ? "sd:/DSiDev/work/results/gba-games.tsv" : "sd:/DSiDev/work/results/games.tsv");
 		output << "index\tcode\ttitle\tpath\n";
 		for (size_t i = 0; i < entries.size(); ++i)
-			output << i + 1 << '\t' << entries[i].image.game_code << '\t' << entries[i].image.title << '\t'
-				   << entries[i].path << '\n';
+			output << i + 1 << '\t' << entries[i].game_code << '\t' << entries[i].title << '\t' << entries[i].path
+				   << '\n';
 		output.close();
 		if (!output)
 			return EIO;

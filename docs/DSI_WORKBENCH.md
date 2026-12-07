@@ -328,3 +328,14 @@ execution path were each shown to fail their new regression before the fix.
 
 Actual DS/GBA boot remains pending console feedback; availability for one
 physical check has been requested without blocking independent development.
+
+## GBA short selections
+
+The shared catalog now stores display metadata independently of either ROM
+header format. `games gba` uses GBA structural checks, while `games` retains DS
+card checks. Both use the same bounded, non-recursive, symlink-avoiding discovery
+and deterministic filename ordering. Unsupported/corrupt images are omitted;
+I/O failures reject partial catalogs. `games gba @1` prints a selected path and
+`gba --plan @1` previews its handoff. GBA and DS indexes are separate and should
+be relisted after folder contents change. The fixed `gba-catalog` fixture writes
+`results/gba-games.tsv` for native-SD readback.

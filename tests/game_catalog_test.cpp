@@ -23,6 +23,22 @@ static void Image(const std::filesystem::path &path, const char *code = "ABCE", 
 	std::ofstream out(path, std::ios::binary);
 	out.write(reinterpret_cast<const char *>(bytes.data()), bytes.size());
 }
+static void Gba(const std::filesystem::path &path)
+{
+	std::vector<unsigned char> bytes(192);
+	bytes[0xa0] = 'T';
+	bytes[0xa1] = 'I';
+	bytes[0xa2] = 'N';
+	bytes[0xa3] = 'Y';
+	bytes[0xac] = 'A';
+	bytes[0xad] = 'B';
+	bytes[0xae] = 'C';
+	bytes[0xaf] = 'E';
+	bytes[0xb2] = 0x96;
+	bytes[0xbd] = 0x2;
+	std::ofstream out(path, std::ios::binary);
+	out.write(reinterpret_cast<const char *>(bytes.data()), bytes.size());
+}
 int main()
 {
 	namespace fs = std::filesystem;
@@ -53,6 +69,16 @@ int main()
 	assert(SelectGame(path, entries, path) == 0 && path == entries[0].path);
 	assert(SelectGame("some/path.nds", entries, path) == 0 && path == "some/path.nds");
 	assert(ListNdsGames(root.string(), entries, 1) != 0 && entries.empty());
+	Gba(root / "Emerald.GBA");
+	Gba(root / "zeta.agb");
+	Gba(root / "._hidden.gba");
+	std::ofstream(root / "invalid.gba") << "short";
+	std::filesystem::create_symlink(root / "Emerald.GBA", root / "link.gba");
+	assert(ListGbaGames(root.string(), entries) == 0 && entries.size() == 2);
+	assert(fs::path(entries[0].path).filename() == "Emerald.GBA");
+	assert(entries[0].title == "TINY" && entries[0].game_code == "ABCE");
+	assert(SelectGame("@2", entries, path) == 0 && fs::path(path).filename() == "zeta.agb");
+	assert(ListGbaGames(root.string(), entries, 1) != 0 && entries.empty());
 	fs::remove_all(root);
 	assert(ListNdsGames(root.string(), entries) != 0 && entries.empty());
 }
