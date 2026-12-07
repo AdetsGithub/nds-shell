@@ -136,6 +136,17 @@ int main()
 	Commands::pwd(ctx);
 	assert(out.str() == fs::current_path().string() + "\n");
 
+	out.str("");
+	err.str("");
+	args = {"find", "tools", "-type", "d"};
+	Commands::find(ctx);
+	assert(err.str().empty());
+	assert(out.str().find("tools/reports\n") != std::string::npos);
+	out.str("");
+	args = {"find", "missing"};
+	Commands::find(ctx);
+	assert(!err.str().empty());
+	err.str("");
 	// Exercise the actual CLI wrappers, including options and binary input.
 	std::ofstream binary("triage.bin", std::ios::binary);
 	binary.write("abc\0defg\n", 9);

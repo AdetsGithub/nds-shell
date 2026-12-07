@@ -64,6 +64,8 @@ set(NDSH_SOURCES
 	src/main.cpp
 	src/Storage.cpp
 	src/Inventory.cpp
+	src/FileTree.cpp
+	src/commands/find.cpp
 	src/FileHash.cpp
 	src/HashArt.cpp
 	src/BinaryTools.cpp

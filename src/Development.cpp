@@ -3,6 +3,7 @@
 #include "BinaryTools.hpp"
 #include "CliPrompt.hpp"
 #include "FileHash.hpp"
+#include "FileTree.hpp"
 #include "GameCatalog.hpp"
 #include "GbaPolicy.hpp"
 #include "HashArt.hpp"
@@ -45,6 +46,29 @@ static int idle()
 
 static int test(const char *name, char *result, size_t capacity)
 {
+	if (std::strcmp(name, "find") == 0)
+	{
+		std::ofstream output("sd:/DSiDev/work/results/find.txt");
+		unsigned count = 0;
+		bool boot = false, gba = false;
+		const int error = WalkFileTree(
+			FilesystemRoot(),
+			[&](const FileEntry &entry)
+			{
+				++count;
+				boot = boot || entry.path == "sd:/BOOT.NDS";
+				gba = gba || entry.path == "sd:/GBA";
+				output << entry.path << '\n';
+				return output ? 0 : EIO;
+			});
+		output.close();
+		if (error)
+			return error;
+		if (!output || !boot || !gba)
+			return EIO;
+		std::snprintf(result, capacity, "{\"entries\":%u,\"boot_found\":true,\"gba_found\":true}", count);
+		return 0;
+	}
 	if (std::strcmp(name, "syntax") == 0)
 	{
 		// Suppress expected fixture diagnostics; never redirect a user's command.

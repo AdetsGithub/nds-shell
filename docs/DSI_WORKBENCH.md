@@ -339,3 +339,20 @@ I/O failures reject partial catalogs. `games gba @1` prints a selected path and
 `gba --plan @1` previews its handoff. GBA and DS indexes are separate and should
 be relisted after folder contents change. The fixed `gba-catalog` fixture writes
 `results/gba-games.tsv` for native-SD readback.
+
+## File discovery
+
+`find [path] [-type f|d]` emits one path per line, visiting the root and its
+children, including hidden entries. A regular-file root is valid. Directory
+symlinks are listed as other entries and never followed. Traversal has an
+8192-entry and 16-level safety bound; reaching a limit or failing a lookup
+returns an error and identifies output as incomplete. The command services the
+development agent during its visitor calls. This is a basic subset of `find`;
+expression predicates and filename-glob matching are not yet implemented.
+
+The reusable `FileTree` walker supplies metadata to both `find` and the JSON-lines
+inventory. The inventory retains its directory-only, descendants-only output
+contract and prior entry/depth budgets. Its root now rejects symlinks as well.
+The native suite covers cycles, root links/files, empty directories, depth/entry
+limits, early visitor cancellation and CLI filtering. The fixed `find` hardware
+fixture writes `results/find.txt` and checks the known boot and GBA paths.

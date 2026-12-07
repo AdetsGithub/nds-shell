@@ -155,3 +155,8 @@ are implemented.
 `games gba` lists GBA images in `sd:/GBA`. Use `games gba @1` for a full path,
 `gba --plan @1` to preview the selection, or `gba @1` to launch it. GBA indexes
 are separate from DS indexes and follow the same current-filename ordering.
+
+`find [path] [-type f|d]` walks the SD tree, including hidden entries, without
+following symlinks. It defaults to the current directory and includes the root
+itself. Walks are bounded; errors explicitly identify incomplete output. For
+example: `find sd:/Workbench -type f > sd:/DSiDev/work/results/workbench-files.txt`.

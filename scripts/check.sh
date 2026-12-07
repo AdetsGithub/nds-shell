@@ -6,7 +6,7 @@ gcc -std=gnu11 -Wall -Wextra -Werror -fsanitize=address,undefined \
     -fno-omit-frame-pointer -g -Idevkit/include -c devkit/src/crypto.c -o .cache/tests/shared-crypto.o
 g++ -std=c++23 -Wall -Wextra -Werror -Wno-unused-parameter -fsanitize=address,undefined \
     -fno-omit-frame-pointer -g -D__BLOCKSDS__ -Itests/stubs -Iinclude -Idevkit/include \
-    src/Commands.cpp src/commands/filesystem.cpp src/commands/checksum.cpp src/HashArt.cpp src/commands/binary.cpp src/BinaryTools.cpp src/FileHash.cpp .cache/tests/shared-crypto.o src/Storage.cpp tests/filesystem_commands_test.cpp \
+    src/Commands.cpp src/commands/find.cpp src/FileTree.cpp src/commands/filesystem.cpp src/commands/checksum.cpp src/HashArt.cpp src/commands/binary.cpp src/BinaryTools.cpp src/FileHash.cpp .cache/tests/shared-crypto.o src/Storage.cpp tests/filesystem_commands_test.cpp \
     -o .cache/tests/filesystem-commands
 .cache/tests/filesystem-commands
 printf '%s\n' 'Filesystem command regression checks passed (ASan/UBSan).'
@@ -27,12 +27,12 @@ devkit/tests/check.sh
 g++ -std=c++23 -Wall -Wextra -Werror -Wformat=2 -Wno-unused-parameter \
     -fsanitize=address,undefined -fno-omit-frame-pointer -g -DNDSH_DEV_AGENT \
     -Itests/development-stubs -Iinclude -Idevkit/include src/Development.cpp src/GbaPolicy.cpp src/NetworkProbe.cpp src/HashArt.cpp src/LaunchPolicy.cpp src/GameCatalog.cpp src/BinaryTools.cpp src/WorkbenchLayout.cpp src/FileHash.cpp .cache/tests/shared-crypto.o \
-    src/Lexer.cpp src/Parser.cpp src/Inventory.cpp tests/development_test.cpp -o .cache/tests/development
+    src/Lexer.cpp src/Parser.cpp src/Inventory.cpp src/FileTree.cpp tests/development_test.cpp -o .cache/tests/development
 .cache/tests/development > .cache/tests/development-result.log
 printf '%s\n' 'Development smoke-test formatting and command-idle checks passed (ASan/UBSan).'
 
 g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
-    -fno-omit-frame-pointer -g -Iinclude src/Inventory.cpp tests/inventory_test.cpp \
+    -fno-omit-frame-pointer -g -Iinclude src/Inventory.cpp src/FileTree.cpp tests/inventory_test.cpp \
     -o .cache/tests/inventory
 .cache/tests/inventory
 
@@ -107,3 +107,8 @@ g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
     -fno-omit-frame-pointer -g -Iinclude src/GbaPolicy.cpp src/LaunchPolicy.cpp \
     tests/gba_policy_test.cpp -o .cache/tests/gba-policy
 .cache/tests/gba-policy
+
+g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
+    -fno-omit-frame-pointer -g -Iinclude src/FileTree.cpp tests/file_tree_test.cpp \
+    -o .cache/tests/file-tree
+.cache/tests/file-tree
