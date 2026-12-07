@@ -9,6 +9,7 @@
 
 static bool simulate = false, cancel = false;
 static uint32_t fake_time = 0;
+static int simulated_error = EINPROGRESS;
 static uint32_t Now()
 {
 	if (simulate)
@@ -29,7 +30,7 @@ extern "C" int __wrap_connect(int fd, const sockaddr *address, socklen_t length)
 {
 	if (simulate)
 	{
-		errno = EINPROGRESS;
+		errno = simulated_error;
 		return -1;
 	}
 	return __real_connect(fd, address, length);
@@ -87,4 +88,8 @@ int main()
 	auto cancelled = Tcp("127.0.0.1", port, 50, hooks);
 	assert(cancelled.state == State::Cancelled);
 	assert(Tcp("127.0.0.1", 0, 50, hooks).error == EINVAL);
+	simulated_error = ECONNRESET;
+	const auto reset = Tcp("127.0.0.1", port, 50, hooks);
+	assert(reset.state == State::Reset && reset.error == ECONNRESET);
+	assert(std::string(StateName(reset.state)) == "reset");
 }

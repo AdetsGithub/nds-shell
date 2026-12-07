@@ -10,6 +10,7 @@ enum class State
 {
 	Open,
 	Refused,
+	Reset,
 	Timeout,
 	Cancelled,
 	Error

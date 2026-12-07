@@ -71,7 +71,10 @@ static int test(const char *name, char *result, size_t capacity)
 			"{\"open\":\"%s\",\"closed\":\"%s\"}",
 			NetworkProbe::StateName(open.state),
 			NetworkProbe::StateName(refused.state));
-		return open.state == NetworkProbe::State::Open && refused.state == NetworkProbe::State::Refused ? 0 : EIO;
+		return open.state == NetworkProbe::State::Open &&
+					   (refused.state == NetworkProbe::State::Refused || refused.state == NetworkProbe::State::Reset)
+				   ? 0
+				   : EIO;
 	}
 	if (std::strcmp(name, "catalog") == 0)
 	{

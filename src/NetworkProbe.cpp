@@ -64,6 +64,8 @@ static State ErrorState(int error)
 {
 	if (error == ECONNREFUSED)
 		return State::Refused;
+	if (error == ECONNRESET)
+		return State::Reset;
 	if (error == ETIMEDOUT)
 		return State::Timeout;
 	return State::Error;
@@ -146,6 +148,8 @@ const char *StateName(State state)
 		return "open";
 	case State::Refused:
 		return "refused";
+	case State::Reset:
+		return "reset";
 	case State::Timeout:
 		return "timeout";
 	case State::Cancelled:

@@ -180,7 +180,9 @@ The named `catalog` hardware test writes a metadata-only table to
 `netcheck [-t milliseconds] IPv4 port...` makes one nonblocking TCP connection
 attempt per supplied port and closes it without sending or reading application
 data. It prints `address`, `port`, `state`, elapsed `ms`, and platform `errno` as
-TSV. States distinguish open, refused, timeout, cancelled, and other errors.
+TSV. States distinguish open, refused, reset, timeout, cancelled, and other errors.
+The DSi stack can report a connect reset for a non-listening port; this is
+retained separately from a refusal, with the original errno.
 Elapsed connect time includes scheduling; it is not an ICMP round-trip measure.
 
 Targets use strict decimal dotted IPv4. There are no DNS lookups, automatic
