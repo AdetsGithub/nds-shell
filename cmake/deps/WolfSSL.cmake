@@ -18,6 +18,12 @@ FetchContent_Declare(wolfssl
 )
 FetchContent_MakeAvailable(wolfssl)
 
+# GCC 16 diagnoses wolfSSL's bounded password-buffer copy. Keep the diagnostic
+# visible without letting this third-party warning prevent building the ROM.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+	target_compile_options(wolfssl PRIVATE -Wno-error=stringop-truncation)
+endif()
+
 target_compile_definitions(wolfssl PRIVATE
 	HAVE_SOCKADDR
 	SOMAXCONN=1 # dkp doesn't define this; 1 is fine

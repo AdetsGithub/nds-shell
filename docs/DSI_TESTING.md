@@ -27,7 +27,7 @@ code-review findings, not results from a physical console.
 
 | Check | Result |
 | --- | --- |
-| Unmodified upstream BlocksDS build | In progress |
+| Unmodified upstream BlocksDS build | Failed: WolfSSL `-Werror=stringop-truncation` with GCC 16.2 |
 | Physical native SD read/write | Pending console test |
 | Physical WPA2 association and DHCP | Pending console test |
 | Physical traffic to laptop | Pending console test |
@@ -49,3 +49,7 @@ versions remain unchanged. Build with:
 The ROM, SHA-256 checksum, source commit, uncommitted source patch (empty for a
 clean build), and toolchain package list are in `dist/blocksds-release/`.
 The separate DSi preset will use `dist/blocksds-dsi/`.
+
+The baseline ROM will retain upstream runtime code with a build-only change:
+WolfSSL's `stringop-truncation` warning remains visible but is not fatal.
+The exact unmodified build log is `.cache/upstream-build.log`.
