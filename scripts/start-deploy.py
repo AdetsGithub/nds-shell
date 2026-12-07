@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import shutil
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -32,6 +33,20 @@ def start(build, app, root=ROOT):
     matches = [line[0] for line in checksums if len(line) == 2 and line[1].lstrip("*") == name]
     if matches != [digest]:
         raise ValueError("ROM does not match its recorded build checksum")
+    symbols = build / Path(name).with_suffix(".elf")
+    symbol_digest = None
+    if symbols.exists():
+        if not 4 <= symbols.stat().st_size <= 128 * 1024 * 1024:
+            raise ValueError("ELF symbols must be 4 bytes to 128 MiB")
+        with symbols.open("rb") as source:
+            if source.read(4) != b"\x7fELF":
+                raise ValueError("symbol artifact is not an ELF")
+            source.seek(0)
+            symbol_digest = hashlib.file_digest(source, "sha256").hexdigest()
+        matches = [line[0] for line in checksums
+                   if len(line) == 2 and line[1].lstrip("*") == symbols.name]
+        if matches != [symbol_digest]:
+            raise ValueError("ELF does not match its recorded build checksum")
     identity = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S").lower() + "-" + secrets.token_hex(4)
     unit = "dsidev-deploy-" + identity
     directory = root / "local/dsidev/tasks" / identity
@@ -43,6 +58,15 @@ def start(build, app, root=ROOT):
     result, errors = directory / "result.json", directory / "errors.log"
     request = dict(unit=unit + ".service", app=app, revision=revision, sha256=digest,
                    source=str(rom), snapshot=str(snapshot), result=str(result), errors=str(errors))
+    if symbol_digest:
+        symbol_snapshot = directory / symbols.name
+        with symbols.open("rb") as source, symbol_snapshot.open("xb") as output:
+            shutil.copyfileobj(source, output)
+        with symbol_snapshot.open("rb") as source:
+            if hashlib.file_digest(source, "sha256").hexdigest() != symbol_digest:
+                raise ValueError("ELF changed while creating deployment snapshot")
+        symbol_snapshot.chmod(0o400)
+        request.update(symbols=str(symbol_snapshot), symbols_sha256=symbol_digest)
     (directory / "request.json").write_text(json.dumps(request, indent=2) + "\n")
     command = ["systemd-run", "--user", "--unit=" + unit,
                "--property=WorkingDirectory=" + str(root), "--property=RemainAfterExit=yes",

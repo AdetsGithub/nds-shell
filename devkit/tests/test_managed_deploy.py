@@ -54,6 +54,29 @@ class ManagedDeploymentTests(unittest.TestCase):
                 run.assert_not_called()
             path.write_bytes(original)
 
+    def test_matching_symbols_survive_later_builds(self):
+        data = b"\x7fELFdebug fixture"
+        symbols = self.build / "nds-shell.elf"
+        symbols.write_bytes(data)
+        digest = hashlib.sha256(data).hexdigest()
+        with (self.build / "SHA256SUMS").open("a") as output:
+            output.write(digest + "  nds-shell.elf\n")
+        with mock.patch.object(managed.subprocess, "run"):
+            request = managed.start(self.build, "nds-shell", self.root)
+        symbols.write_bytes(b"later build")
+        snapshot = Path(request["symbols"])
+        self.assertEqual(snapshot.read_bytes(), data)
+        self.assertEqual(snapshot.stat().st_mode & 0o777, 0o400)
+        self.assertEqual(request["symbols_sha256"], digest)
+
+    def test_rejects_unverified_symbols_before_service(self):
+        for data in (b"not ELF", b"\x7fELFwrong checksum"):
+            (self.build / "nds-shell.elf").write_bytes(data)
+            with mock.patch.object(managed.subprocess, "run") as run:
+                with self.assertRaises(ValueError):
+                    managed.start(self.build, "nds-shell", self.root)
+                run.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

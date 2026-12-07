@@ -100,7 +100,10 @@ Build output also retains `nds-shell.elf` beside the ROM, with both files in
 register addresses must be resolved against the exact binary that ran. A later
 build replaces this output directory, so archive it before rebuilding if a
 console test is still pending. The ELF is a laptop debugging artifact and is
-not transferred to the SD card by deployment.
+not transferred to the SD card by deployment. Managed deployment also verifies
+and snapshots this ELF when present, keeping matching symbols beside its ROM
+snapshot even after a later build. The returned request records the symbol
+path and SHA-256. Legacy builds without an ELF can still deploy.
 
 Screen PNGs reconstruct these applications' bitmap/text backgrounds. They omit
 sprites, 3D, blending and affine transforms; they are not LCD photographs. The
