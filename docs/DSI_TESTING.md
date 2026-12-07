@@ -143,3 +143,33 @@ The BlocksDS socket fcntl API implements nonblocking flags but not close-on-exec
 The fix disables curl's general `HAVE_FCNTL` capability while retaining
 `HAVE_FCNTL_O_NONBLOCK`; it does not disable nonblocking sockets or TLS checks.
 A new physical HTTP test is required after rebuilding.
+
+## Second diagnostic findings and revised ROM
+
+The user reported `wifi connect DSi-Link` returned `SSID not found`, while
+`wifi status` claimed `Connected! SweethomeGuest`. That SSID was selected from
+scan entries carrying `WFLAG_APDATA_ACTIVE`, which marks a scan entry as live,
+not associated. Scanning can also leave the SDK's ARM9 connection status stale.
+The BlocksDS command now disconnects before starting a scan and never derives
+the associated SSID from that flag. A zero IPv4 address is reported explicitly.
+
+The original scan stopped after only one second if the AP count was stable.
+A count plateau cannot establish that all channels have been checked. Scans now
+run for six seconds, allowing radio startup and a full sweep. This is a
+candidate fix for the missing hotspot; the next console test must confirm it.
+
+Native Wi-Fi regression tests exercise the real command with a simulated radio:
+the target AP appears three seconds into the sweep, the initial scan count is
+stable, and an unrelated AP has the ACTIVE flag. They check scan and connect
+completion, stale status with no IPv4, and refusal to label a scan AP as the
+associated SSID. All native checks pass under ASan/UBSan.
+
+The revised ROM is built from `920f0ad7ab135c761ce20ad99d74ed8232295a79`,
+including the curl fix, with SHA-256
+`598502692845f709878014172ecbbbc1d691a8446e231a939cef6f45a00f5453`.
+The curl build-path check passes for the revised configuration and rejects the
+old configuration. Run it with:
+
+```sh
+./scripts/container.sh -c 'python3 scripts/check-curl-config.py'
+```
