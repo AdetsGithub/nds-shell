@@ -301,6 +301,9 @@ revision from the build output rather than accepting a hand-entered value.
 Each job gets a private directory under `local/dsidev/tasks/`, a read-only ROM
 snapshot, `request.json`, `result.json` and `errors.log`. It emits the unit name
 and those paths as JSON. No key or agent configuration is copied into the job.
+Managed uploads wait up to five minutes for each command acknowledgement so a
+temporary Wi-Fi outage can recover without abandoning the transfer. They keep
+waiting for the same job; they do not resend an unacknowledged operation.
 
 Inspect the returned unit with `systemctl --user show UNIT -p ActiveState -p
 SubState -p ExecMainStatus -p MainPID`. `SubState=exited` with `ExecMainStatus=0`

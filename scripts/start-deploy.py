@@ -72,7 +72,7 @@ def start(build, app, root=ROOT):
                "--property=WorkingDirectory=" + str(root), "--property=RemainAfterExit=yes",
                "--property=UMask=0077", "--property=StandardOutput=file:" + str(result),
                "--property=StandardError=file:" + str(errors),
-               str(root / "scripts/dsidev"), "deploy", app, str(snapshot),
+               str(root / "scripts/dsidev"), "--timeout", "300", "deploy", app, str(snapshot),
                "--revision", revision, "--launch"]
     subprocess.run(command, check=True, capture_output=True, text=True)
     return request

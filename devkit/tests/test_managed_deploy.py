@@ -33,6 +33,8 @@ class ManagedDeploymentTests(unittest.TestCase):
         command = run.call_args.args[0]
         self.assertEqual(command[0:2], ["systemd-run", "--user"])
         self.assertIn("--property=RemainAfterExit=yes", command)
+        cli = command.index(str(self.root / "scripts/dsidev"))
+        self.assertEqual(command[cli + 1:cli + 4], ["--timeout", "300", "deploy"])
         self.assertEqual(command[-3:], ["--revision", "a" * 40, "--launch"])
         snapshot = Path(request["snapshot"])
         self.assertEqual(snapshot.read_bytes(), self.data)
