@@ -6,7 +6,7 @@ gcc -std=gnu11 -Wall -Wextra -Werror -fsanitize=address,undefined \
     -fno-omit-frame-pointer -g -Idevkit/include -c devkit/src/crypto.c -o .cache/tests/shared-crypto.o
 g++ -std=c++23 -Wall -Wextra -Werror -Wno-unused-parameter -fsanitize=address,undefined \
     -fno-omit-frame-pointer -g -D__BLOCKSDS__ -Itests/stubs -Iinclude -Idevkit/include \
-    src/Commands.cpp src/commands/grep.cpp src/TextFilter.cpp src/commands/find.cpp src/FileTree.cpp src/commands/filesystem.cpp src/commands/checksum.cpp src/HashArt.cpp src/commands/binary.cpp src/BinaryTools.cpp src/FileHash.cpp .cache/tests/shared-crypto.o src/Storage.cpp tests/filesystem_commands_test.cpp \
+    src/Commands.cpp src/commands/grep.cpp src/TextFilter.cpp src/commands/find.cpp src/FileTree.cpp src/commands/filesystem.cpp src/FileCopy.cpp src/commands/checksum.cpp src/HashArt.cpp src/commands/binary.cpp src/BinaryTools.cpp src/FileHash.cpp .cache/tests/shared-crypto.o src/Storage.cpp tests/filesystem_commands_test.cpp \
     -o .cache/tests/filesystem-commands
 .cache/tests/filesystem-commands
 printf '%s\n' 'Filesystem command regression checks passed (ASan/UBSan).'
@@ -26,7 +26,7 @@ devkit/tests/check.sh
 
 g++ -std=c++23 -Wall -Wextra -Werror -Wformat=2 -Wno-unused-parameter \
     -fsanitize=address,undefined -fno-omit-frame-pointer -g -DNDSH_DEV_AGENT \
-    -Itests/development-stubs -Iinclude -Idevkit/include src/Development.cpp src/TextFilter.cpp src/GbaPolicy.cpp src/NetworkProbe.cpp src/HashArt.cpp src/LaunchPolicy.cpp src/GameCatalog.cpp src/BinaryTools.cpp src/WorkbenchLayout.cpp src/FileHash.cpp .cache/tests/shared-crypto.o \
+    -Itests/development-stubs -Iinclude -Idevkit/include src/Development.cpp src/FileCopy.cpp src/TextFilter.cpp src/GbaPolicy.cpp src/NetworkProbe.cpp src/HashArt.cpp src/LaunchPolicy.cpp src/GameCatalog.cpp src/BinaryTools.cpp src/WorkbenchLayout.cpp src/FileHash.cpp .cache/tests/shared-crypto.o \
     src/Lexer.cpp src/Parser.cpp src/Inventory.cpp src/FileTree.cpp tests/development_test.cpp -o .cache/tests/development
 .cache/tests/development > .cache/tests/development-result.log
 printf '%s\n' 'Development smoke-test formatting and command-idle checks passed (ASan/UBSan).'
@@ -61,7 +61,7 @@ gcc -std=gnu11 -Wall -Wextra -Werror -fsanitize=address,undefined \
     -fno-omit-frame-pointer -g -Idevkit/include -c devkit/src/storage.c -o .cache/tests/launch-storage.o
 g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
     -fno-omit-frame-pointer -g -Iinclude -Itests/stubs -Idevkit/include \
-    src/commands/launch.cpp src/GbaPolicy.cpp src/LaunchPolicy.cpp src/GameCatalog.cpp src/FileHash.cpp \
+    src/commands/launch.cpp src/FileCopy.cpp src/GbaPolicy.cpp src/LaunchPolicy.cpp src/GameCatalog.cpp src/FileHash.cpp \
     .cache/tests/shared-crypto.o .cache/tests/launch-storage.o tests/launch_commands_test.cpp \
     -o .cache/tests/launch-commands
 .cache/tests/launch-commands
@@ -117,3 +117,8 @@ g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
     -fno-omit-frame-pointer -g -Iinclude src/TextFilter.cpp tests/text_filter_test.cpp \
     -o .cache/tests/text-filter
 .cache/tests/text-filter
+
+g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
+    -fno-omit-frame-pointer -g -Iinclude src/FileCopy.cpp tests/file_copy_test.cpp \
+    -o .cache/tests/file-copy
+.cache/tests/file-copy

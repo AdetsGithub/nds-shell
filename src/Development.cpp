@@ -2,6 +2,7 @@
 #include "Development.hpp"
 #include "BinaryTools.hpp"
 #include "CliPrompt.hpp"
+#include "FileCopy.hpp"
 #include "FileHash.hpp"
 #include "FileTree.hpp"
 #include "GameCatalog.hpp"
@@ -20,6 +21,7 @@
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <nds.h>
@@ -47,6 +49,54 @@ static int idle()
 
 static int test(const char *name, char *result, size_t capacity)
 {
+	if (std::strcmp(name, "copy") == 0)
+	{
+		const char *source = "sd:/DSiDev/work/results/copy-source.bin";
+		const char *target = "sd:/DSiDev/work/results/copy-target.bin";
+		const char *legacy = "sd:/DSiDev/work/results/copy-legacy.bin";
+		std::ofstream fixture(source, std::ios::binary);
+		for (unsigned i = 0; i < 12345; ++i)
+			fixture.put(static_cast<char>(i));
+		fixture.close();
+		if (!fixture)
+			return EIO;
+		if (std::remove(target) && errno != ENOENT)
+			return errno;
+		if (std::remove(legacy) && errno != ENOENT)
+			return errno;
+		std::error_code remove_error, status_error, legacy_error;
+		(void)std::filesystem::remove(legacy, remove_error);
+		(void)std::filesystem::symlink_status(source, status_error);
+		std::filesystem::copy_file(source, legacy, std::filesystem::copy_options::none, legacy_error);
+		int error = CopyFileExclusive(source, target);
+		const int overwrite_error = error ? -1 : CopyFileExclusive(source, target);
+		std::ofstream diagnostic("sd:/DSiDev/work/results/copy-check.txt");
+		diagnostic << "legacy_remove_errno=" << remove_error.value() << '\n'
+				   << "legacy_lstat_errno=" << status_error.value() << '\n'
+				   << "legacy_copy_errno=" << legacy_error.value() << '\n'
+				   << "copy_errno=" << error << '\n'
+				   << "overwrite_errno=" << overwrite_error << '\n';
+		diagnostic.close();
+		if (error)
+			return error;
+		if (overwrite_error != EEXIST)
+			return EIO;
+		std::string before, after;
+		if ((error = HashFile(source, before)))
+			return error;
+		if ((error = HashFile(target, after)))
+			return error;
+		if (before != after)
+			return EIO;
+		if ((error = HashFile(target, after)) || after != before)
+			return error ? error : EIO;
+		std::snprintf(
+			result,
+			capacity,
+			"{\"copy_verified\":true,\"overwrite_refused\":true,\"legacy_errno\":%d}",
+			legacy_error.value());
+		return 0;
+	}
 	if (std::strcmp(name, "filter") == 0)
 	{
 		const char *input_path = "sd:/DSiDev/work/results/filter-input.tsv";

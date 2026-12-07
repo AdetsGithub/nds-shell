@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
+#include "Development.hpp"
+#include "FileCopy.hpp"
 #include "FilesystemCommands.hpp"
 #include "Storage.hpp"
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 namespace fs = std::filesystem;
@@ -193,9 +196,8 @@ void cp(const Context &ctx)
 		ctx.err << "usage: cp <source> <new-file>\n";
 		return;
 	}
-	std::error_code ec;
-	fs::copy_file(ctx.args[1], ctx.args[2], fs::copy_options::none, ec);
-	if (ec)
-		ctx.err << "cp: " << ec.message() << '\n';
+	const int error = CopyFileExclusive(ctx.args[1], ctx.args[2], DevelopmentTick);
+	if (error)
+		ctx.err << "cp: " << std::strerror(error) << '\n';
 }
 } // namespace Commands

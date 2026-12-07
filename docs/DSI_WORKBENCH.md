@@ -403,3 +403,23 @@ grep -F -n DSiDev < sd:/Workbench/reports/shell-strings.txt
 
 Pipelines remain a separate execution feature; the existing parser explicitly
 rejects them instead of pretending to execute multiple commands.
+
+## Native file-copy compatibility
+
+A physical DS launch attempt reached `play` but returned "function not
+implemented" before handoff. The launch configuration path used the standard
+filesystem copy API for its backup. Copies now use a shared bounded stdio
+implementation with exclusive destination creation, checked reads/writes,
+flush/close handling and partial-output removal. `cp` uses the same primitive.
+Configuration staging cleanup uses the C file API. Launch errors now identify
+the failing selection/planning/backup/activation/handoff stage rather than
+reporting every failure as a missing-game prerequisite.
+
+Native tests cover binary readback, existing destination/source preservation,
+directory/missing-source errors and launch configuration backup. The fixed
+`copy` hardware fixture separately probes the SDK's filesystem remove/lstat/copy
+APIs and the new copy primitive using workspace files only. It writes errno
+observations to `results/copy-check.txt`, verifies SHA-256 equality and requires
+an existing destination to be refused. Physical verification is pending this
+build; the observed launch error alone does not identify which standard API
+returned it.
