@@ -1,92 +1,73 @@
 #include "Parser.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <filesystem>
 #include <iostream>
 
-bool ParseInputRedirect(
-	TokenIterator &itr, IoRedirect &ior, const TokenIterator &tokensBegin, const TokenIterator &tokensEnd)
+namespace
 {
-	const auto prevItr = itr - 1;
-	const auto nextItr = itr + 1;
 
-	if (nextItr == tokensEnd || nextItr->type != Token::Type::STRING)
+bool IsRedirect(Token::Type type)
+{
+	return type == Token::Type::INPUT_REDIRECT || type == Token::Type::OUTPUT_REDIRECT;
+}
+
+bool IsDescriptor(const Token &token)
+{
+	return token.type == Token::Type::STRING && !token.value.empty() &&
+		   std::ranges::all_of(token.value, [](unsigned char c) { return c >= '0' && c <= '9'; });
+}
+
+TokenIterator RedirectFilename(TokenIterator op, TokenIterator end)
+{
+	auto filename = op + 1;
+	while (filename != end && filename->type == Token::Type::WHITESPACE)
+		++filename;
+	return filename;
+}
+
+bool ParseRedirect(TokenIterator &itr, IoRedirect &ior, TokenIterator begin, TokenIterator end)
+{
+	const bool input = itr->type == Token::Type::INPUT_REDIRECT;
+	const char op = input ? '<' : '>';
+	const auto filename = RedirectFilename(itr, end);
+	if (filename == end || filename->type != Token::Type::STRING)
 	{
-		std::cerr << "\e[91mshell: filename expected after `<`\e[39m\n";
+		std::cerr << "\e[91mshell: filename expected after `" << op << "`\e[39m\n";
 		return false;
 	}
 
-	const auto &filename = nextItr->value;
-
-	if (!std::filesystem::exists(filename))
+	int fd = input ? 0 : 1;
+	// Only an immediately adjacent numeric token is a descriptor. A command
+	// word next to the operator (echo>file) remains a command argument.
+	if (itr != begin && IsDescriptor(*(itr - 1)))
 	{
-		std::cerr << "\e[91mshell: file `" << filename << "` does not exist\e[39m\n";
-		return false;
+		const auto &value = (itr - 1)->value;
+		const auto result = std::from_chars(value.data(), value.data() + value.size(), fd);
+		if (result.ec != std::errc{})
+		{
+			std::cerr << "\e[91mshell: invalid file descriptor\e[39m\n";
+			return false;
+		}
 	}
 
-	// if `<` is the first token, or whitespace came before it
-	if (itr == tokensBegin || prevItr->type == Token::Type::WHITESPACE)
+	if (input)
 	{
-		// redirect the file to stdin
-		ior = {0, IoRedirect::Direction::IN, filename};
-		++itr; // increment to the filename token, so the main loop increments
-			   // past *that*
-		return true;
+		std::error_code ec;
+		if (!std::filesystem::exists(filename->value, ec))
+		{
+			std::cerr << "\e[91mshell: file `" << filename->value << "` does not exist\e[39m\n";
+			return false;
+		}
 	}
 
-	const auto &fdStr = prevItr->value;
-
-	if (prevItr->type != Token::Type::STRING || !std::ranges::all_of(fdStr, isdigit))
-	{
-		std::cerr << "\e[91mshell: integer expected before `<`\e[39m\n";
-		return false;
-	}
-
-	++itr; // increment to the filename token, so the main loop increments
-		   // past *that*
-
-	ior = {atoi(fdStr.c_str()), IoRedirect::Direction::IN, filename};
+	ior = {fd, input ? IoRedirect::Direction::IN : IoRedirect::Direction::OUT, filename->value};
+	itr = filename;
 	return true;
 }
 
-bool ParseOutputRedirect(
-	TokenIterator &itr, IoRedirect &ior, const TokenIterator &tokensBegin, const TokenIterator &tokensEnd)
-{
-	const auto prevItr = itr - 1;
-	const auto nextItr = itr + 1;
-
-	if (nextItr == tokensEnd || nextItr->type != Token::Type::STRING)
-	{
-		std::cerr << "\e[91mshell: filename expected after `>`\e[39m\n";
-		return false;
-	}
-
-	const auto &filename = nextItr->value;
-
-	// if `<` is the first token, or whitespace came before it
-	if (itr == tokensBegin || prevItr->type == Token::Type::WHITESPACE)
-	{
-		// redirect stdout to the file
-		ior = {1, IoRedirect::Direction::OUT, filename};
-		++itr; // increment to the filename token, so the main loop increments
-			   // past *that*
-		return true;
-	}
-
-	const auto &fdStr = prevItr->value;
-
-	if (prevItr->type != Token::Type::STRING || !std::ranges::all_of(fdStr, isdigit))
-	{
-		std::cerr << "\e[91mshell: integer expected before `<`\e[39m\n";
-		return false;
-	}
-
-	++itr; // increment to the filename token, so the main loop increments
-		   // past *that*
-
-	ior = {atoi(fdStr.c_str()), IoRedirect::Direction::OUT, filename};
-	return true;
-}
+} // namespace
 
 bool ParseTokens(
 	const std::vector<Token> &tokens,
@@ -103,14 +84,14 @@ bool ParseTokens(
 		if (itr->type == Token::Type::INPUT_REDIRECT)
 		{
 			IoRedirect ior;
-			if (!ParseInputRedirect(itr, ior, tokensBegin, tokensEnd))
+			if (!ParseRedirect(itr, ior, tokensBegin, tokensEnd))
 				return false;
 			redirects.push_back(ior);
 		}
 		else if (itr->type == Token::Type::OUTPUT_REDIRECT)
 		{
 			IoRedirect ior;
-			if (!ParseOutputRedirect(itr, ior, tokensBegin, tokensEnd))
+			if (!ParseRedirect(itr, ior, tokensBegin, tokensEnd))
 				return false;
 			redirects.push_back(ior);
 		}
@@ -122,6 +103,9 @@ bool ParseTokens(
 		switch (itr->type)
 		{
 		case Token::Type::STRING:
+			// Descriptor tokens belong to the adjacent redirect, not argv.
+			if (IsDescriptor(*itr) && itr + 1 != tokensEnd && IsRedirect((itr + 1)->type))
+				break;
 			// Check if this is an env assignment (KEY=VALUE before first
 			// argument)
 			// clang-format off
@@ -144,8 +128,8 @@ bool ParseTokens(
 
 		case Token::Type::INPUT_REDIRECT:
 		case Token::Type::OUTPUT_REDIRECT:
-			// Skip the filename token too (already processed in first pass)
-			++itr;
+			// Skip optional whitespace and the filename, as in the first pass.
+			itr = RedirectFilename(itr, tokensEnd);
 			break;
 
 		case Token::Type::WHITESPACE:

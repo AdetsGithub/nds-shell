@@ -14,3 +14,8 @@ g++ -std=c++23 -Wall -Wextra -Werror -Wno-unused-parameter -Wno-unused-variable 
     -o .cache/tests/wifi-commands
 .cache/tests/wifi-commands
 printf '%s\n' 'Wi-Fi command regression checks passed (ASan/UBSan).'
+g++ -std=c++23 -Wall -Wextra -Werror -Wno-unused-parameter \
+    -fsanitize=address,undefined -fno-omit-frame-pointer -g -Iinclude \
+    src/Lexer.cpp src/Parser.cpp tests/parser_test.cpp -o .cache/tests/parser
+.cache/tests/parser
+printf '%s\n' 'Redirection lexer/parser regression checks passed (ASan/UBSan).'
