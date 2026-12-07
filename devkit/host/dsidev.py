@@ -211,7 +211,7 @@ def serve(args):
                 self.send_header("Connection", "close")
                 self.end_headers()
                 self.wfile.write(result)
-            except (ValueError, KeyError, UnicodeError, OSError, struct.error):
+            except (ValueError, KeyError, TypeError, UnicodeError, OSError, struct.error):
                 self.send_error(400, "Invalid request")
 
     server = http.server.ThreadingHTTPServer((args.bind, args.port), Handler)

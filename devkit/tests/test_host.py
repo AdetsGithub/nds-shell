@@ -5,6 +5,7 @@ import importlib.util
 from pathlib import Path
 import struct
 import tempfile
+import time
 import unittest
 
 spec=importlib.util.spec_from_file_location("dsidev",Path(__file__).parents[1]/"host/dsidev.py")
@@ -53,6 +54,12 @@ class ProtocolTests(unittest.TestCase):
         for frame in (b"",self.request(1)[:-1],b"x"*9000):
             with self.assertRaises(ValueError):self.store.exchange(self.key,frame)
         with self.assertRaises(ValueError):self.store.add(b"x"*9000)
+    def test_control_replay_and_expiry(self):
+        request=dict(nonce="a"*32,timestamp=time.time())
+        self.store.authorize_control(request)
+        with self.assertRaises(ValueError):self.store.authorize_control(request)
+        with self.assertRaises(ValueError):self.store.authorize_control(dict(nonce="b"*32,timestamp=0))
+
     def test_png(self):
         raw=Path(self.tmp.name)/"top.rgb555";raw.write_bytes(b"\x1f\x00"*(256*192))
         target=raw.with_suffix(".png");host.png(raw,target)

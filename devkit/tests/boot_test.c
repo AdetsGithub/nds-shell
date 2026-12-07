@@ -30,6 +30,11 @@ int main(void) {
     assert(!ddev_boot_pending(bad));
     assert(!ddev_boot_ready(bad));
     assert(ddev_boot_recover(recovered, sizeof recovered) == ENOENT);
+    FILE *damaged = fopen("sd:/DSiDev/session", "wb");
+    assert(damaged);
+    fputs("damaged", damaged);
+    fclose(damaged);
+    assert(ddev_boot_nonce(key, first) == EBADMSG);
     remove("sd:/DSiDev/session");
     remove("sd:/DSiDev/good");
     rmdir("sd:/DSiDev");
