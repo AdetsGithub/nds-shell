@@ -244,3 +244,14 @@ cases and the added callback regression pass. The corrected ROM is `915d08a`.
 After one user power cycle, the installed launcher reconnected without moving the
 SD card; the failed in-flight test was marked failed rather than replayed. The
 corrected application is being deployed for the physical retest.
+
+Physical retest of corrected nds-shell `915d08a` succeeded: remote deployment,
+launch and revision confirmation, the parser smoke callback, two injected input
+events, both screen downloads, and reconnection following a host-service restart
+all passed. The images were inspected. The sub-screen keyboard's offset exposed
+a capture-only defect: BG scroll registers are write-only, so reading them
+reconstructed the keyboard at the top of the screen. The capture now uses the
+SDK's signed 24.8 scroll state (`929fec6`), and that revision is being checked on
+hardware. Both applications' deployment/test paths have otherwise completed on
+the physical console; a complete CPU crash still required the documented manual
+power-cycle recovery.
