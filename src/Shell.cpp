@@ -93,6 +93,8 @@ void Shell::ProcessLine(std::string_view line)
 
 	// Trim leading and trailing whitespace
 	const auto first_non_whitespace = line.find_first_not_of(" \t\n\r");
+	if (first_non_whitespace == std::string_view::npos)
+		return;
 	line = line.substr(first_non_whitespace, line.find_last_not_of(" \t\n\r") - first_non_whitespace + 1);
 
 	if (line.empty())
@@ -100,7 +102,7 @@ void Shell::ProcessLine(std::string_view line)
 
 	std::vector<Token> tokens;
 
-	if (!LexLine(tokens, line, env))
+	if (!LexLine(tokens, line, env) || tokens.empty())
 		return;
 
 	if (env.contains("DEBUG"))
@@ -129,7 +131,7 @@ void Shell::ProcessLine(std::string_view line)
 
 	if (args.empty())
 	{ // Standalone assignments - apply to shell env and return
-		env.insert_range(envAssigns);
+		env.insert(envAssigns.cbegin(), envAssigns.cend());
 		return;
 	}
 
@@ -144,7 +146,7 @@ void Shell::ProcessLine(std::string_view line)
 
 	// Command with env assignments. Copy shell env then assign to it.
 	Env commandEnv{env};
-	commandEnv.insert_range(envAssigns);
+	commandEnv.insert(envAssigns.cbegin(), envAssigns.cend());
 
 	// Apply redirections (rightmost takes precedence for same fd)
 	std::vector<std::istream *> opened_istreams;

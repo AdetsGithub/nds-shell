@@ -85,3 +85,14 @@ g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
     -fno-omit-frame-pointer -g -Iinclude -Itests/stubs src/commands/netcheck.cpp \
     src/NetworkProbe.cpp tests/netcheck_commands_test.cpp -o .cache/tests/netcheck-commands
 .cache/tests/netcheck-commands
+
+g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
+    -fno-omit-frame-pointer -g -Iinclude src/Lexer.cpp tests/lexer_bounds_test.cpp \
+    -o .cache/tests/lexer-bounds
+.cache/tests/lexer-bounds
+
+g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
+    -fno-omit-frame-pointer -ffunction-sections -fdata-sections -g -Iinclude -Itests/stubs \
+    src/Shell.cpp src/Lexer.cpp src/Parser.cpp tests/shell_input_test.cpp \
+    -Wl,--gc-sections -o .cache/tests/shell-input
+.cache/tests/shell-input
