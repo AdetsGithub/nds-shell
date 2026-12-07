@@ -6,6 +6,9 @@ from pathlib import Path
 import struct
 import tempfile
 import time
+import json
+import types
+from unittest import mock
 import unittest
 
 spec=importlib.util.spec_from_file_location("dsidev",Path(__file__).parents[1]/"host/dsidev.py")
@@ -59,6 +62,24 @@ class ProtocolTests(unittest.TestCase):
         self.store.authorize_control(request)
         with self.assertRaises(ValueError):self.store.authorize_control(request)
         with self.assertRaises(ValueError):self.store.authorize_control(dict(nonce="b"*32,timestamp=0))
+
+    def test_client_waits_for_service_without_resending_request(self):
+        (Path(self.tmp.name)/"key").write_text(self.key.hex())
+        connection=mock.Mock()
+        connection.connect.side_effect=[ConnectionRefusedError(),None]
+        def request(method,path,body,headers):
+            nonce=json.loads(body)["nonce"]
+            response_body=json.dumps(dict(nonce=nonce,result=dict(ready=True))).encode()
+            response=mock.Mock(status=200)
+            response.read.return_value=response_body
+            response.getheader.return_value=hmac.digest(self.key,b"control-response\0"+response_body,"sha256").hex()
+            connection.getresponse.return_value=response
+        connection.request.side_effect=request
+        args=types.SimpleNamespace(state=self.tmp.name,host="127.0.0.1",port=8001,timeout=5)
+        with mock.patch.object(host.http.client,"HTTPConnection",return_value=connection),mock.patch.object(host.time,"sleep"):
+            self.assertEqual(host.Client(args).control(action="status"),dict(ready=True))
+        self.assertEqual(connection.connect.call_count,2)
+        self.assertEqual(connection.request.call_count,1)
 
     def test_png(self):
         raw=Path(self.tmp.name)/"top.rgb555";raw.write_bytes(b"\x1f\x00"*(256*192))

@@ -235,6 +235,18 @@ class Client:
                    "Content-Type": "application/json"}
         conn = http.client.HTTPConnection(self.host, self.port, timeout=10)
         try:
+            # A restarted user service may not have bound its socket yet. Retry
+            # connection refusal only, before sending any mutating request.
+            deadline = time.monotonic() + min(self.timeout, 5)
+            while True:
+                try:
+                    conn.connect()
+                    break
+                except ConnectionRefusedError:
+                    conn.close()
+                    if time.monotonic() >= deadline:
+                        raise
+                    time.sleep(0.1)
             conn.request("POST", "/v1/control", body, headers)
             response = conn.getresponse()
             if response.status != 200:
