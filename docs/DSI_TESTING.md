@@ -85,7 +85,7 @@ The exact unmodified build log is `.cache/upstream-build.log`.
    wifi status
    ipinfo
    curl http://10.42.0.1:8000/probe.txt
-   curl http://10.42.0.1:8000/probe.txt > sd:/ndsh-probe.txt
+   curl http://10.42.0.1:8000/probe.txt >sd:/ndsh-probe.txt
    cat sd:/ndsh-probe.txt
    ```
 
@@ -206,3 +206,20 @@ server is required for this test.
 Manual discovery remains a separate failing path. SD read access is confirmed;
 writing the probe to `sd:/ndsh-probe.txt` and reading it again after a power
 cycle is the outstanding storage check.
+
+## Spaced redirection parser failure
+
+The user reported `shell: filename expected after '>'` when using standard
+`> sd:/ndsh-probe.txt` syntax on `920f0ad`. The lexer emits a whitespace token
+between the operator and filename, but the parser expected an immediately
+adjacent string. The existing ROM can use `>sd:/ndsh-probe.txt` as a workaround.
+This is a parser failure before curl or SD writing, not evidence of an SD error.
+
+Commit `a7a2972` fixes both parsing passes to skip whitespace after redirection
+operators, handles redirects at the start of a command without forming an
+iterator before the token list, and keeps explicit descriptor tokens out of
+command arguments. Native tests cover the exact curl command, compact and
+spaced redirects, input redirection, quoted filenames, descriptor arguments,
+and malformed redirects. All native checks pass under ASan/UBSan, and the
+updated full-feature DSi ROM builds successfully. This ROM has not yet been
+installed on the physical card; the current console ROM remains `920f0ad`.
