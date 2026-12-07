@@ -132,6 +132,39 @@ int main()
 	args = {"pwd"};
 	Commands::pwd(ctx);
 	assert(out.str() == fs::current_path().string() + "\n");
+
+	// Exercise the actual CLI wrappers, including options and binary input.
+	std::ofstream binary("triage.bin", std::ios::binary);
+	binary.write("abc\0defg\n", 9);
+	binary.close();
+	out.str("");
+	err.str("");
+	args = {"strings", "-n", "4", "triage.bin"};
+	Commands::strings(ctx);
+	assert(err.str().empty() && out.str() == "defg\n");
+	out.str("");
+	args = {"hexdump", "-n", "4", "triage.bin"};
+	Commands::hexdump(ctx);
+	assert(err.str().empty());
+	assert(out.str().find("00000000  61 62 63 00") == 0);
+	out.str("");
+	args = {"hexdump", "-n", "-1", "triage.bin"};
+	Commands::hexdump(ctx);
+	assert(!err.str().empty() && out.str().empty());
+	err.str("");
+	args = {"wc", "triage.bin"};
+	Commands::wc(ctx);
+	assert(out.str() == "1 1 9 triage.bin\n");
+	out.str("");
+	args = {"sha256sum", "triage.bin"};
+	Commands::sha256sum(ctx);
+	assert(out.str() == "f2bde502bbf34ce8636f994f2cf023bef1fe3c13a0e2d581c9669918f0c14d18  triage.bin\n");
+	out.str("");
+	args = {"fingerprint", "triage.bin"};
+	Commands::fingerprint(ctx);
+	assert(out.str().find("f2bde502bbf34ce8636f994f2cf023bef1fe3c13a0e2d581c9669918f0c14d18") != std::string::npos);
+	assert(out.str().find("+-----------------+") != std::string::npos);
+	assert(err.str().empty());
 	fs::current_path(original);
 	fs::remove_all(root);
 }
