@@ -6,13 +6,17 @@ case "$preset" in
     blocksds-release|blocksds-dsi|blocksds-dsi-dev|blocksds-dsi-launcher) ;;
     *) echo "Usage: scripts/build.sh [blocksds-release|blocksds-dsi|blocksds-dsi-dev|blocksds-dsi-launcher]" >&2; exit 2 ;;
 esac
+revision=$(git rev-parse HEAD)
 cmake --preset "$preset" -B "build/$preset"
 cmake --build "build/$preset" -j"${BUILD_JOBS:-4}"
 out="dist/$preset"
 mkdir -p "$out"
 cp "build/$preset/nds-shell.nds" "$out/nds-shell.nds"
 (cd "$out" && sha256sum nds-shell.nds > SHA256SUMS)
-git rev-parse HEAD > "$out/source-commit.txt"
+printf '%s\n' "$revision" > "$out/source-commit.txt"
+if [ "$(git rev-parse HEAD)" != "$revision" ]; then
+    echo "Source revision changed during build; rebuild before deploying." >&2; exit 1
+fi
 git diff --binary HEAD > "$out/source-changes.patch"
 wf-pacman -Q > "$out/toolchain-packages.txt"
 

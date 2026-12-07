@@ -18,7 +18,7 @@ else
     (cd "$project" && scripts/check.sh)
 fi
 if [ "$application" = nds-shell ]; then
-    (cd "$root" && scripts/container.sh devkit/tests/check.sh && scripts/container.sh scripts/build.sh blocksds-dsi-dev)
+    (cd "$root" && scripts/container.sh scripts/build.sh blocksds-dsi-dev)
 else
     (cd "$project" && scripts/container.sh scripts/build-dev.sh && scripts/dev-ssh-fixture.sh)
 fi

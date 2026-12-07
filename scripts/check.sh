@@ -19,3 +19,5 @@ g++ -std=c++23 -Wall -Wextra -Werror -Wno-unused-parameter \
     src/Lexer.cpp src/Parser.cpp tests/parser_test.cpp -o .cache/tests/parser
 .cache/tests/parser
 printf '%s\n' 'Redirection lexer/parser regression checks passed (ASan/UBSan).'
+
+devkit/tests/check.sh

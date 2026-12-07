@@ -14,7 +14,7 @@ unit=Path.home()/'.config/systemd/user/dsidev.service'
 unit.parent.mkdir(parents=True,exist_ok=True)
 unit.write_text('[Unit]\nDescription=DSi development deployment service\n\n[Service]\n'+
     'Type=simple\nUMask=0077\nNoNewPrivileges=true\nPrivateTmp=true\n'+
-    f'WorkingDirectory={quote(root)}\n'+
+    f'WorkingDirectory={str(root).replace(chr(37), chr(37)*2)}\n'+
     f'ExecStart=/usr/bin/python3 {quote(root/"devkit/host/dsidev.py")} --state {quote(root/"local/dsidev")} serve\n'+
     'Restart=on-failure\nRestartSec=5\nTimeoutStopSec=5\n\n[Install]\nWantedBy=default.target\n')
 PY
