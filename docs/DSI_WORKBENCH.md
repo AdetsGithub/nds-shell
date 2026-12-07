@@ -420,6 +420,15 @@ directory/missing-source errors and launch configuration backup. The fixed
 `copy` hardware fixture separately probes the SDK's filesystem remove/lstat/copy
 APIs and the new copy primitive using workspace files only. It writes errno
 observations to `results/copy-check.txt`, verifies SHA-256 equality and requires
-an existing destination to be refused. Physical verification is pending this
-build; the observed launch error alone does not identify which standard API
-returned it.
+an existing destination to be refused. On physical build `c04d1b2`, remove and
+lstat succeeded, while the standard copy returned errno 88 (ENOSYS). Disassembly
+shows its `fchmod` dependency is an ENOSYS stub. The stdio replacement copied
+successfully, but the overwrite test exposed another SDK limitation: `fopen`
+ignored the exclusive `x` mode. Destination creation now uses explicit
+`open(O_WRONLY | O_CREAT | O_EXCL)` without `O_TRUNC`, then `fdopen`. The fixture
+changes the source before a second copy so unchanged destination content is
+also checked. Physical verification of this revised creation path is pending.
+
+The same build's physical `find` fixture traversed 1,269 entries and found both
+`sd:/BOOT.NDS` and `sd:/GBA`. Native tests completed with ASan/UBSan and all 14
+Python cases; `local/workbench-copy-final-check.status` records exit zero.

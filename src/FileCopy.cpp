@@ -2,6 +2,7 @@
 #include "FileCopy.hpp"
 #include <cerrno>
 #include <cstdio>
+#include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -19,11 +20,22 @@ int CopyFileExclusive(const std::string &source, const std::string &destination,
 	FILE *input = std::fopen(source.c_str(), "rb");
 	if (!input)
 		return errno ? errno : EIO;
-	FILE *output = std::fopen(destination.c_str(), "wbx");
-	if (!output)
+	// Some embedded newlib versions accept but ignore fopen's C11 'x' mode.
+	// Request exclusivity at the device open layer, without O_TRUNC.
+	const int descriptor = open(destination.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
+	if (descriptor < 0)
 	{
 		const int error = errno ? errno : EIO;
 		std::fclose(input);
+		return error;
+	}
+	FILE *output = fdopen(descriptor, "wb");
+	if (!output)
+	{
+		const int error = errno ? errno : EIO;
+		close(descriptor);
+		std::fclose(input);
+		(void)std::remove(destination.c_str());
 		return error;
 	}
 	int error = 0;

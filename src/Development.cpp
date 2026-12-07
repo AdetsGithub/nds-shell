@@ -69,6 +69,15 @@ static int test(const char *name, char *result, size_t capacity)
 		(void)std::filesystem::symlink_status(source, status_error);
 		std::filesystem::copy_file(source, legacy, std::filesystem::copy_options::none, legacy_error);
 		int error = CopyFileExclusive(source, target);
+		std::string before, after;
+		if (!error)
+			error = HashFile(source, before);
+		// A second copy must preserve the destination even when its input changes.
+		std::ofstream changed(source, std::ios::binary | std::ios::trunc);
+		changed << "different source content";
+		changed.close();
+		if (!changed && !error)
+			error = EIO;
 		const int overwrite_error = error ? -1 : CopyFileExclusive(source, target);
 		std::ofstream diagnostic("sd:/DSiDev/work/results/copy-check.txt");
 		diagnostic << "legacy_remove_errno=" << remove_error.value() << '\n'
@@ -81,9 +90,6 @@ static int test(const char *name, char *result, size_t capacity)
 			return error;
 		if (overwrite_error != EEXIST)
 			return EIO;
-		std::string before, after;
-		if ((error = HashFile(source, before)))
-			return error;
 		if ((error = HashFile(target, after)))
 			return error;
 		if (before != after)

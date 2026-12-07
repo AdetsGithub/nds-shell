@@ -23,7 +23,9 @@ int main()
 	input.close();
 	assert(CopyFileExclusive(source.string(), target.string()) == 0);
 	assert(Read(target) == data);
-	assert(CopyFileExclusive(source.string(), target.string()) != 0 && Read(target) == data);
+	std::ofstream(source, std::ios::binary | std::ios::trunc) << "changed source";
+	assert(CopyFileExclusive(source.string(), target.string()) == EEXIST && Read(target) == data);
+	data = "changed source";
 	assert(CopyFileExclusive(source.string(), source.string()) != 0 && Read(source) == data);
 	assert(CopyFileExclusive(root.string(), (root / "bad").string()) != 0 && !fs::exists(root / "bad"));
 	assert(CopyFileExclusive((root / "missing").string(), (root / "bad").string()) != 0);
