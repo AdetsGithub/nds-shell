@@ -34,9 +34,10 @@ code-review findings, not results from a physical console.
 | DeSmuME baseline smoke test | Console/keyboard displayed; still at Wi-Fi initialization after 10 seconds, including START |
 | Laptop hotspot and HTTP fixture | Active; laptop request returned expected bytes |
 | SD deployment | Both ROMs copied, read-back SHA-256 verified, card unmounted |
-| Physical native SD read/write | Pending console test |
-| Physical WPA2 association and DHCP | Pending console test |
-| Physical traffic to laptop | Pending console test |
+| Physical DSi boot and native SD read | User confirmed START launches shell and `ls sd:/` lists card files on build `9f4b0f3` |
+| Physical native SD write and persistence | Pending console test |
+| Physical WPA2 association and DHCP | Laptop recorded DHCPACK for DSi; user later saw zero IP/gateway/mask, current state under investigation |
+| Physical traffic to laptop | Initial curl failed before connection: unsupported `fcntl(F_SETFD, FD_CLOEXEC)` |
 
 A successful cross-build or emulator boot cannot establish native SD or WPA2
 compatibility. Record console results separately, including the exact ROM hash
@@ -127,3 +128,18 @@ its startup wait is not a result for a physical DSi.
 Native checks can be rerun with `./scripts/container.sh scripts/check.sh`.
 Local deployment metadata is in `local/deployments/`; generated ROMs, screenshots
 and logs are intentionally excluded from Git.
+
+## First physical feedback
+
+On build `9f4b0f3`, the user confirmed that START launches the shell and
+`ls sd:/` lists the native card, including the boot file. `ipinfo` later showed
+zero IP/gateway/mask and secondary DNS, with primary DNS `10.42.0.1`.
+The laptop logged a DSi DHCPACK at 01:43:25 UTC; this establishes that DHCP
+succeeded at that moment, not that the connection remained active afterward.
+Association status at the time of `ipinfo` is not yet known.
+
+The first curl request failed with `fcntl set CLOEXEC: Function not implemented`.
+The BlocksDS socket fcntl API implements nonblocking flags but not close-on-exec.
+The fix disables curl's general `HAVE_FCNTL` capability while retaining
+`HAVE_FCNTL_O_NONBLOCK`; it does not disable nonblocking sockets or TLS checks.
+A new physical HTTP test is required after rebuilding.

@@ -56,9 +56,11 @@ if(NDS_TOOLCHAIN_VENDOR STREQUAL "dkp")
 	setcb(HAVE_IOCTL_FIONBIO ON)
 	setcb(HAVE_SETSOCKOPT_SO_NONBLOCK OFF)
 elseif(NDS_TOOLCHAIN_VENDOR STREQUAL "blocks")
-	# blocksds dswifi's lwip implements all of these!
-	# prefer the use of fcntl before the others.
-	# make sure to not `#include <sys/ioctl.h>` though, it macros ioctl() to -1
+	# The socket fcntl implementation supports F_GETFL/F_SETFL for nonblocking
+	# I/O, but not F_SETFD/FD_CLOEXEC. curl's general HAVE_FCNTL probe only
+	# checks for the symbol and otherwise makes every socket open fail.
+	# There is no exec() on the DS, so close-on-exec has no purpose here.
+	setcb(HAVE_FCNTL OFF)
 	setcb(HAVE_FCNTL_O_NONBLOCK ON)
 	setcb(HAVE_IOCTL_FIONBIO ON)
 	setcb(HAVE_SETSOCKOPT_SO_NONBLOCK ON)
