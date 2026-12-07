@@ -222,3 +222,13 @@ that exact full revision, and the hotspot reported the console authenticated
 and associated. Remote ping, a 12,288-byte binary transfer/read-back, replacement
 of the existing SD file, replacement read-back, deletion and an empty directory
 listing all succeeded. Application handoff tests are the next acceptance stage.
+
+The first unattended application handoff also succeeded: the launcher downloaded
+and launched DSiSSH `4aa9a0345ff2b90abc88dec2d2b1facb73b409b5`, which reconnected
+under a new authenticated session with that revision. The controlled SSH fixture
+reported its expected marker, the terminal scenario produced scroll history, and
+injected input reported one button and one touch event. Both physical screen
+snapshots were retrieved and inspected. The device reconnected after restarting
+the host service. A CLI race immediately after service startup was corrected by
+retrying refused connections before sending a request; a regression test checks
+that the control request is sent only once.
