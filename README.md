@@ -42,8 +42,9 @@ The `feat/dsi-support` branch evaluates the DSi's native SD slot and WPA2 Wi-Fi
 with BlocksDS. It adds a native-SD-only preset, explicit `sd:/` selection,
 working-directory fixes, and manual Wi-Fi connection after startup. It keeps
 upstream's dependency versions and its single-console BlocksDS limitations.
-Physical DSi boot and native SD reads have been confirmed. SD writes and radio
-connectivity are still being tested.
+Physical DSi boot, native SD reads, WPA2 connection via `wifi auto`, DHCP and
+HTTP traffic to the laptop have been confirmed. SD writes are still being
+tested. Manual `wifi connect <ssid>` discovery remains unresolved.
 
 ```sh
 ./scripts/container.sh scripts/check.sh
@@ -51,8 +52,10 @@ connectivity are still being tested.
 ```
 
 The ROM is `dist/blocksds-dsi/nds-shell.nds`; checksums and build provenance sit
-beside it. Launch it in DSi mode, press START, then use `wifi connect <ssid>` or
-`wifi auto`. This preset deliberately does not access flashcart DLDI storage.
+beside it. Launch it in DSi mode, press START, then use `wifi auto` to connect
+using a saved firmware profile. Scanning leaves the current connection, so avoid
+`wifi scan` or `wifi connect` between connection and traffic tests. This preset
+deliberately does not access flashcart DLDI storage.
 See [the DSi evaluation and console test procedure](docs/DSI_TESTING.md).
 
 ## Building

@@ -36,8 +36,9 @@ code-review findings, not results from a physical console.
 | SD deployment | Both ROMs copied, read-back SHA-256 verified, card unmounted |
 | Physical DSi boot and native SD read | User confirmed START launches shell and `ls sd:/` lists card files on build `9f4b0f3` |
 | Physical native SD write and persistence | Pending console test |
-| Physical WPA2 association and DHCP | Laptop recorded DHCPACK for DSi; user later saw zero IP/gateway/mask, current state under investigation |
-| Physical traffic to laptop | Initial curl failed before connection: unsupported `fcntl(F_SETFD, FD_CLOEXEC)` |
+| Physical WPA2 association and DHCP | Passed on `920f0ad` with `wifi auto`: IPv4 `10.42.0.186/24`, gateway and DNS `10.42.0.1`; laptop confirmed authorized association and DHCPACK |
+| Physical traffic to laptop | Passed on `920f0ad`: user received expected HTTP probe; laptop server confirmed delivery to `10.42.0.186` |
+| Manual SSID discovery | Still fails to find `DSi-Link` on `920f0ad`; use `wifi auto` |
 
 A successful cross-build or emulator boot cannot establish native SD or WPA2
 compatibility. Record console results separately, including the exact ROM hash
@@ -80,8 +81,7 @@ The exact unmodified build log is `.cache/upstream-build.log`.
    isdsimode
    pwd
    ls sd:/
-   wifi scan
-   wifi connect DSi-Link
+   wifi auto
    wifi status
    ipinfo
    curl http://10.42.0.1:8000/probe.txt
@@ -89,7 +89,9 @@ The exact unmodified build log is `.cache/upstream-build.log`.
    cat sd:/ndsh-probe.txt
    ```
 
-   Enter the hotspot password only when the separate password prompt appears.
+   `wifi auto` uses the existing firmware profile for the hotspot. Do not run
+   `wifi scan` or `wifi connect` before the traffic checks: scanning leaves the
+   current connection. Manual SSID discovery currently fails on this console.
    Expect DSi mode `yes`, a native `sd:/` directory listing, a `10.42.0.x`
    address with gateway `10.42.0.1`, and `nds-shell hotspot probe OK` from
    both the network request and the saved file. The laptop should report
@@ -189,3 +191,18 @@ that previously produced DHCP leases on the laptop. The working DSiSSH target
 selection code also provides a comparison: it examines APs continuously while
 searching rather than relying on a single end-of-scan snapshot. This remains a
 hypothesis to investigate, not a confirmed cause of the discovery failure.
+
+## Confirmed saved-profile networking on 920f0ad
+
+The user confirmed `wifi auto` reports success, with IPv4 `10.42.0.186`,
+gateway `10.42.0.1`, subnet mask `255.255.255.0`, primary DNS `10.42.0.1`, and
+secondary DNS `0.0.0.0`. Curl returned `nds-shell hotspot probe OK`.
+The laptop independently confirmed an authorized, authenticated station, a
+DHCPACK at 02:04:38 UTC, and `Probe delivered to 10.42.0.186` from the HTTP
+fixture server. This establishes WPA2 association, IPv4 DHCP and application
+traffic on the physical DSi using its saved firmware profile. No secondary DNS
+server is required for this test.
+
+Manual discovery remains a separate failing path. SD read access is confirmed;
+writing the probe to `sd:/ndsh-probe.txt` and reading it again after a power
+cycle is the outstanding storage check.
