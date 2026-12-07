@@ -15,5 +15,6 @@ struct GameLaunchPlan
 // Normalise native-SD paths without POSIX assumptions about the sd: volume.
 int ResolveNativePath(const std::string &input, const std::string &cwd, std::string &result);
 int ReadNdsImage(const std::string &path, NdsImage &image);
+bool IsDsCardImage(const NdsImage &image);
 // Read-only policy: existing DS saves only, no DSiWare or save creation.
 int PlanGameLaunch(const std::string &input, const std::string &cwd, GameLaunchPlan &plan);

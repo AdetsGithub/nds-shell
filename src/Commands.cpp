@@ -179,6 +179,7 @@ const Map MAP{
 #ifdef NDSH_DEV_AGENT
 	{"run", run},
 	{"play", play},
+	{"games", games},
 	{"rominfo", rominfo},
 #endif
 	{"echo", echo},

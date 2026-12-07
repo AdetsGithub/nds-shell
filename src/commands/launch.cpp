@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "Commands.hpp"
 #include "FileHash.hpp"
+#include "GameCatalog.hpp"
 #include "LaunchPolicy.hpp"
 #include "ddev_nds.h"
 #include "ddev_storage.h"
@@ -114,6 +115,37 @@ static int InstallConfiguration(const std::string &configuration)
 		return EIO;
 	return ddev_replace(temporary.c_str(), target);
 }
+void games(const Context &ctx)
+{
+	if (!Shell::fsInitialized())
+	{
+		ctx.err << "games: fs not initialized\n";
+		return;
+	}
+	if (ctx.args.size() > 2 || (ctx.args.size() == 2 && !ctx.args[1].starts_with('@')))
+	{
+		ctx.err << "usage: games [@index]\n";
+		return;
+	}
+	std::vector<GameEntry> entries;
+	int error = ListNdsGames("sd:/NDS", entries);
+	if (!error && ctx.args.size() == 2)
+	{
+		std::string path;
+		error = SelectGame(ctx.args[1], entries, path);
+		if (!error)
+			ctx.out << path << '\n';
+	}
+	else if (!error)
+	{
+		ctx.out << "DS games: sd:/NDS\n";
+		for (size_t i = 0; i < entries.size(); ++i)
+			ctx.out << i + 1 << "  " << entries[i].image.title << " [" << entries[i].image.game_code << "]\n";
+		ctx.out << "games @1: path; play --plan @1: preview\nplay @1: launch with existing save\n";
+	}
+	if (error)
+		ctx.err << "games: " << std::strerror(error) << '\n';
+}
 void play(const Context &ctx)
 {
 	if (!Shell::fsInitialized())
@@ -124,11 +156,25 @@ void play(const Context &ctx)
 	const bool dry = ctx.args.size() == 3 && ctx.args[1] == "--plan";
 	if ((!dry && ctx.args.size() != 2))
 	{
-		ctx.err << "usage: play [--plan] <ds-game.nds>\n";
+		ctx.err << "usage: play [--plan] <ds-game.nds|@index>\n";
 		return;
 	}
 	GameLaunchPlan plan;
-	int error = PlanGameLaunch(ctx.args[dry ? 2 : 1], CurrentDirectory(), plan);
+	std::string selected = ctx.args[dry ? 2 : 1];
+	int error = 0;
+	if (selected.starts_with('@'))
+	{
+		std::vector<GameEntry> entries;
+		error = ListNdsGames("sd:/NDS", entries);
+		if (!error)
+		{
+			std::string path;
+			error = SelectGame(selected, entries, path);
+			selected = std::move(path);
+		}
+	}
+	if (!error)
+		error = PlanGameLaunch(selected, CurrentDirectory(), plan);
 	if (!error && dry)
 	{
 		ctx.out << plan.configuration;

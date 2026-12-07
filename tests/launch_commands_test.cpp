@@ -10,6 +10,7 @@
 namespace Commands
 {
 void play(const Context &);
+void games(const Context &);
 void run(const Context &);
 } // namespace Commands
 static std::string launched;
@@ -78,6 +79,20 @@ int main()
 	assert(out.str().find("SAV_PATH=sd:/NDS/saves/game.sav") != std::string::npos);
 	assert(Read("sd:/_nds/nds-bootstrap.ini") == before);
 	assert(launched.empty());
+	args = {"games"};
+	out.str("");
+	Commands::games(ctx);
+	assert(out.str().find("[ABCE]") != std::string::npos);
+	args = {"games", "@1"};
+	out.str("");
+	Commands::games(ctx);
+	assert(out.str() == "sd:/NDS/game.nds\n");
+	args = {"play", "--plan", "@1"};
+	out.str("");
+	Commands::play(ctx);
+	assert(err.str().empty());
+	assert(out.str().find("NDS_PATH=sd:/NDS/game.nds") != std::string::npos);
+	assert(Read("sd:/_nds/nds-bootstrap.ini") == before);
 	args = {"play", "sd:/NDS/game.nds"};
 	Commands::play(ctx);
 	assert(launched == "sd:/_nds/nds-bootstrap-release.nds");

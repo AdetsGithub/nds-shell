@@ -156,3 +156,21 @@ hashing, migration, save policy and configuration-backup behavior.
 - Verify actual game boot and return behavior when a feedback path is available.
 - Add explicit-target network diagnostics and a compact field-report workflow.
 - Extend composable file tools and command help as those workflows require them.
+
+## Short game selection
+
+`games` lists validated DS/DSi-enhanced card images directly under `sd:/NDS`.
+Entries are sorted by case-insensitive ASCII filename, with an explicit path
+fallback for ties. The compact table uses ROM titles and game codes. Hidden
+files, malformed images, homebrew and DSiWare are omitted; symlinks are not
+followed. Scanning and result counts are bounded, and errors reject incomplete
+catalogs.
+
+Use `games @1` to inspect a selected path, `play --plan @1` to preview, or
+`play @1` to launch. These are current-list indexes, not persistent identifiers:
+run `games` again after changing the folder. Files outside the default folder
+remain accessible by full path. The catalog and launcher share the same card
+classification policy, while catalog discovery stays read-only.
+
+The named `catalog` hardware test writes a metadata-only table to
+`results/games.tsv` inside the development workspace.

@@ -70,6 +70,7 @@ set(NDSH_SOURCES
 	src/commands/binary.cpp
 	src/WorkbenchLayout.cpp
 	src/LaunchPolicy.cpp
+	src/GameCatalog.cpp
 	devkit/src/crypto.c
 	src/commands/checksum.cpp
 	src/Shell.cpp

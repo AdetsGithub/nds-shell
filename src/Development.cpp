@@ -3,6 +3,7 @@
 #include "BinaryTools.hpp"
 #include "CliPrompt.hpp"
 #include "FileHash.hpp"
+#include "GameCatalog.hpp"
 #include "HashArt.hpp"
 #include "Inventory.hpp"
 #include "LaunchPolicy.hpp"
@@ -41,6 +42,23 @@ static int idle()
 
 static int test(const char *name, char *result, size_t capacity)
 {
+	if (std::strcmp(name, "catalog") == 0)
+	{
+		std::vector<GameEntry> entries;
+		const int error = ListNdsGames("sd:/NDS", entries);
+		if (error)
+			return error;
+		std::ofstream output("sd:/DSiDev/work/results/games.tsv");
+		output << "index\tcode\ttitle\tpath\n";
+		for (size_t i = 0; i < entries.size(); ++i)
+			output << i + 1 << '\t' << entries[i].image.game_code << '\t' << entries[i].image.title << '\t'
+				   << entries[i].path << '\n';
+		output.close();
+		if (!output)
+			return EIO;
+		std::snprintf(result, capacity, "{\"games\":%u}", static_cast<unsigned>(entries.size()));
+		return 0;
+	}
 	if (std::strcmp(name, "play-plan") == 0)
 	{
 		GameLaunchPlan plan;

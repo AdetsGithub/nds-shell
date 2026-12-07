@@ -121,3 +121,9 @@ application replaces the shell and its development agent until you return.
 `fingerprint <file>` prints the complete SHA-256 plus a compact ASCII visual
 fingerprint that fits the DSi screen. The picture is a quick comparison aid;
 use the full hash when verifying integrity.
+
+In the development edition, `games` lists DS card images in `sd:/NDS` in filename
+order. `games @1` shows the first game's path, `play --plan @1` previews its
+launch configuration, and `play @1` launches it using the existing-save policy.
+Indexes are rebuilt from the current directory contents; list again after adding
+or renaming games. Full paths still work for games elsewhere on the SD card.

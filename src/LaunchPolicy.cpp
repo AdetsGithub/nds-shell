@@ -93,6 +93,18 @@ int ReadNdsImage(const std::string &path, NdsImage &image)
 	return 0;
 }
 
+bool IsDsCardImage(const NdsImage &image)
+{
+	if (image.unit_code != 0 && image.unit_code != 2)
+		return false;
+	if (image.game_code.size() != 4)
+		return false;
+	for (char c : image.game_code)
+		if (!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')))
+			return false;
+	return true;
+}
+
 int PlanGameLaunch(const std::string &input, const std::string &cwd, GameLaunchPlan &plan)
 {
 	plan = {};
@@ -105,11 +117,8 @@ int PlanGameLaunch(const std::string &input, const std::string &cwd, GameLaunchP
 		return error;
 	// Retail DS/DSi-enhanced cards use four uppercase alphanumeric characters.
 	// DSiWare has different public/private save handling and needs its own policy.
-	if (image.unit_code != 0 && image.unit_code != 2)
+	if (!IsDsCardImage(image))
 		return ENOTSUP;
-	for (char c : image.game_code)
-		if (!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')))
-			return ENOTSUP;
 	fs::path rom(plan.rom);
 	const auto name = rom.stem().string() + ".sav";
 	const auto adjacent = (rom.parent_path() / name).string();
