@@ -5,6 +5,7 @@
 #include "Lexer.hpp"
 #include "Parser.hpp"
 #include "Storage.hpp"
+#include "WorkbenchLayout.hpp"
 #include "version.h"
 #include <cerrno>
 #include <cstdio>
@@ -34,6 +35,12 @@ static int idle()
 
 static int test(const char *name, char *result, size_t capacity)
 {
+	if (std::strcmp(name, "organize") == 0)
+	{
+		const int error = OrganizeWorkbench(FilesystemRoot());
+		std::snprintf(result, capacity, "{\"layout\":1,\"receipts\":\"sd:/Workbench/migrations\"}");
+		return error;
+	}
 	if (std::strcmp(name, "inventory") == 0)
 	{
 		std::ofstream output("sd:/DSiDev/work/results/inventory.jsonl", std::ios::trunc);

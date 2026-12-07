@@ -8,3 +8,6 @@ package-lock.json
 melonds-sdcard
 dist/
 local/
+
+# Python test/import caches
+__pycache__/

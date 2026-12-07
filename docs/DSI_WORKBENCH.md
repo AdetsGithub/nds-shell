@@ -29,3 +29,34 @@ get results/inventory.jsonl local/inventory.jsonl`.
 This diagnostic is intentionally read-only. Remote deployment continues to be
 restricted to its existing workspace. Filesystem migration needs a separate,
 reviewable plan based on the actual inventory.
+
+## Native SD layout, migration 001
+
+| Location | Purpose |
+| --- | --- |
+| `NDS/` and `NDS/saves/` | Existing DS games and their saves |
+| `GBA/` | Existing GBA games and adjacent saves |
+| `apps/DSiSSH/`, `apps/DSiWiFi/`, `apps/nds-shell/` | Stable homebrew ROMs |
+| `archive/nds-shell/` | Original baseline ROM |
+| `archive/development/` | Earlier probe artifacts |
+| `Workbench/notes/`, `reports/`, `manifests/` | Field notes and security-tool output |
+| `Workbench/migrations/` | Immutable path and SHA-256 receipts for moves |
+| `DSiDev/work/apps/` | Immutable wireless development releases |
+| `DSiSSH/`, `DSiWiFi/` | Existing per-application configuration and data |
+
+`BOOT.NDS`, `_nds/`, `_gba/`, `private/`, `UNLAUNCH.DSI` and
+`NDS/dsidev-launcher.nds` retain their existing paths. Games and saves are not
+split apart. OS metadata and trash are retained; this migration does not purge
+anything.
+
+The development test `organize` runs only the five moves listed in
+`src/WorkbenchLayout.cpp`. Each receipt records the original relative path,
+destination, and SHA-256 before the rename. A retry verifies the destination
+against that receipt; a collision or changed file stops the migration. Individual
+moves are resumable, so a later failure can leave earlier moves complete. To
+roll back, move each verified destination to the original path in its receipt,
+refusing any existing original. Keep the receipts as the audit trail.
+
+`sha256sum <files...>` uses bounded buffers and services development networking
+between chunks. It prints conventional SHA-256 lines suitable for redirection
+into a manifest. Filenames containing backslashes or newlines use escaped output.

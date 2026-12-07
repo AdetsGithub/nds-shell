@@ -101,3 +101,7 @@ Copy and move refuse an existing destination. `rm <paths...>` removes files or
 empty directories, without recursive deletion.
 
 See [the workbench design and progress](docs/DSI_WORKBENCH.md).
+
+`sha256sum <files...>` computes file integrity hashes with bounded memory. Save
+its output with ordinary shell redirection, for example
+`sha256sum sd:/apps/nds-shell/nds-shell.nds > sd:/Workbench/manifests/shell.sha256`.

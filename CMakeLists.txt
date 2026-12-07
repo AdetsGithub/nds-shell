@@ -4,7 +4,7 @@ if(POLICY CMP0135)
 	cmake_policy(SET CMP0135 NEW)
 endif()
 
-project(nds-shell LANGUAGES CXX)
+project(nds-shell LANGUAGES C CXX)
 
 macro(setcb var val)
 	set(${var} ${val} CACHE BOOL "" FORCE)
@@ -64,6 +64,10 @@ set(NDSH_SOURCES
 	src/main.cpp
 	src/Storage.cpp
 	src/Inventory.cpp
+	src/FileHash.cpp
+	src/WorkbenchLayout.cpp
+	devkit/src/crypto.c
+	src/commands/checksum.cpp
 	src/Shell.cpp
 	src/CliPrompt.cpp
 	src/Consoles.cpp
@@ -147,7 +151,7 @@ endif()
 
 ## nds-shell
 add_compile_options(-fno-rtti -fno-exceptions) # this should be global for any C++ dependencies
-target_include_directories(nds-shell PRIVATE include ${CMAKE_BINARY_DIR})
+target_include_directories(nds-shell PRIVATE include devkit/include ${CMAKE_BINARY_DIR})
 
 if(NDS_TOOLCHAIN_VENDOR STREQUAL "dkp")
 	target_link_libraries(nds-shell PRIVATE dswifi9 fat) # libnds is linked by default
@@ -196,7 +200,7 @@ if(NDSH_DEV_AGENT)
     set(DEV_LOADER "${CMAKE_BINARY_DIR}/dev-loader")
     execute_process(COMMAND "${CMAKE_SOURCE_DIR}/devkit/build-loader.sh" "${DEV_LOADER}"
         WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" COMMAND_ERROR_IS_FATAL ANY)
-    target_sources(nds-shell PRIVATE src/Development.cpp devkit/src/storage.c devkit/src/boot.c devkit/src/core.c devkit/src/crypto.c
+    target_sources(nds-shell PRIVATE src/Development.cpp devkit/src/storage.c devkit/src/boot.c devkit/src/core.c
         devkit/src/nds.c devkit/src/launch.c devkit/src/capture.c
         devkit/third_party/hbmenu/nds_loader_arm9.c "${DEV_LOADER}/load_bin.c")
     target_include_directories(nds-shell PRIVATE devkit/include devkit/third_party/hbmenu "${DEV_LOADER}")

@@ -171,6 +171,7 @@ void help(const Context &);
 
 const Map MAP{
 	{"help", help},
+	{"sha256sum", sha256sum},
 	{"echo", echo},
 	{"cd", cd},
 	{"ls", ls},
