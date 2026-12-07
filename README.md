@@ -133,3 +133,8 @@ and prints a tab-separated report. It accepts 1–16 explicit ports, uses a defa
 1500 ms deadline per port (maximum 5000), and sends no application payload.
 Press B to cancel. For example:
 `netcheck 10.42.0.1 2224 8001 > sd:/Workbench/reports/laptop.tsv`.
+
+For a deployment that survives a disconnected tool session, use
+`scripts/start-deploy.py nds-shell dist/blocksds-dsi-dev` after building. It
+validates provenance, snapshots the ROM and returns a managed user-service name
+and result paths. See [managed jobs](docs/REMOTE_DEVELOPMENT.md#managed-deployment-jobs).

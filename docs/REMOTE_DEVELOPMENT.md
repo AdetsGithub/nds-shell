@@ -275,3 +275,28 @@ its smoke test passed, the keyboard image now matches the bottom-screen position
 and the final input test recorded two events. After another host-service restart,
 remote ping returned ready and the device reported the same running revision
 with no queued work. No additional user input was needed after crash recovery.
+
+### Managed deployment jobs
+
+For long unattended uploads, start a user service with an immutable ROM snapshot:
+
+```sh
+scripts/start-deploy.py nds-shell dist/blocksds-dsi-dev
+# Or: scripts/start-deploy.py DSiSSH ../DSiSSH/dist/development
+```
+
+The helper rejects abbreviated provenance, uncommitted source patches, size
+violations and checksum mismatches before starting a service. It reads the full
+revision from the build output rather than accepting a hand-entered value.
+Each job gets a private directory under `local/dsidev/tasks/`, a read-only ROM
+snapshot, `request.json`, `result.json` and `errors.log`. It emits the unit name
+and those paths as JSON. No key or agent configuration is copied into the job.
+
+Inspect the returned unit with `systemctl --user show UNIT -p ActiveState -p
+SubState -p ExecMainStatus -p MainPID`. `SubState=exited` with `ExecMainStatus=0`
+means the job completed; its result must also report the matching revision as
+healthy. A running service survives loss of a chat-tool process. Keep the laptop
+logged in, awake and connected to the hotspot. Stop the completed transient unit
+with `systemctl --user stop UNIT` after retaining its result. These per-job units
+are not enabled for subsequent logins. Do not start a duplicate upload just
+because observing the first job timed out: inspect its actual service state.
