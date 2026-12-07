@@ -55,9 +55,13 @@ void InitResources()
 	ostr << "initializing wifi...";
 
 #ifdef __BLOCKSDS__
+	#ifdef NDSH_DSI_NATIVE_SD
+	if (!Wifi_InitDefault(INIT_ONLY | WIFI_ATTEMPT_DSI_MODE))
+	#else
 	// for some reason INIT_ONLY just doesn't let us autoconnect in the future?
 	// we will have to rely on WFC_CONNECT from now on 🤷‍♂️
 	if (!Wifi_InitDefault(WFC_CONNECT | WIFI_ATTEMPT_DSI_MODE))
+	#endif
 #else
 	if (!wlmgrInitDefault() || !wfcInit())
 #endif
@@ -65,10 +69,15 @@ void InitResources()
 				"work\e[39m\n";
 	else
 	{
-		ostr << "\r\e[2K\e[92mwifi initialized!\n\e[39mautoconnecting...";
+		ostr << "\r\e[2K\e[92mwifi initialized!\n\e[39m";
 		wifiInit = true;
+#ifdef NDSH_DSI_NATIVE_SD
+		ostr << "Use wifi connect <ssid> or wifi auto\n";
+#else
+		ostr << "autoconnecting...";
 		void subcommand_autoconnect(std::ostream & ostr); // from wifi.cpp
 		subcommand_autoconnect(ostr);
+#endif
 	}
 
 #if defined(NDSH_THREADING) && defined(NDSH_CURL)
