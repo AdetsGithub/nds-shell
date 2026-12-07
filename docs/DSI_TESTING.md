@@ -36,3 +36,16 @@ A successful cross-build or emulator boot cannot establish native SD or WPA2
 compatibility. Record console results separately, including the exact ROM hash
 and launch method. The laptop's earlier successful DSiSSH hotspot test does not
 establish compatibility for nds-shell.
+
+## Reproducible builds
+
+The Dockerfile pins the BlocksDS base image by digest. Upstream dependency
+versions remain unchanged. Build with:
+
+```sh
+./scripts/container.sh scripts/build.sh blocksds-release
+```
+
+The ROM, SHA-256 checksum, source commit, uncommitted source patch (empty for a
+clean build), and toolchain package list are in `dist/blocksds-release/`.
+The separate DSi preset will use `dist/blocksds-dsi/`.
