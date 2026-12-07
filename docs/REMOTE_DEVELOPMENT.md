@@ -232,3 +232,15 @@ snapshots were retrieved and inspected. The device reconnected after restarting
 the host service. A CLI race immediately after service startup was corrected by
 retrying refused connections before sending a request; a regression test checks
 that the control request is sent only once.
+
+The nds-shell `f9266a1` handoff reconnected successfully, but its first smoke test
+caused an ARM9 data abort. The reported PC `0x021d6b28` maps to `strnlen` in the
+preserved deployed ELF. The test had passed the C++ `GIT_HASH` string_view directly
+to printf/snprint `%s`; both calls now pass its C-string data. The production
+source enables format warnings as errors, and a native test executes the actual
+registered smoke callback under ASan/UBSan and checks its returned build string.
+The new compiler check rejects the old code. All native checks, eleven Python
+cases and the added callback regression pass. The corrected ROM is `915d08a`.
+After one user power cycle, the installed launcher reconnected without moving the
+SD card; the failed in-flight test was marked failed rather than replayed. The
+corrected application is being deployed for the physical retest.
