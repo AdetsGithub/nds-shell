@@ -486,6 +486,24 @@ with `scripts/dsidev end`. Native tests cover repeat publication, archive
 preservation, corrupted archives, invalid sources and interrupted replacement.
 Physical publication is pending this build.
 
+## Network crash under investigation
+
+After a longer session on physical build `f73ed1f`, the user reported an ARM9
+data abort with PC `0210A964`. Resolving against the saved exact ELF identifies
+`sys_check_timeouts` in the linked DSWiFi/lwIP stack, at a load of the timeout
+entry's time through `r1`. This locates the fault, not the origin of the invalid
+pointer. The host had an unacknowledged workspace-directory request; that does
+not establish that filesystem code caused the corruption. No SDK crash fix is
+claimed. The register dump was requested before power cycling, and the recovery
+launcher subsequently connected with a fresh authenticated session. The host
+closed the old session's unacknowledged request instead of replaying it.
+
+The exact `f73ed1f` ELF and triage record are retained under ignored
+`local/workbench/`. Retry deployment from the fresh launcher and monitor the
+new session; if the fault recurs, preserve the new revision's ELF, PC and bad
+pointer registers. Publication and startup verification remain separate from
+an extended network stability test.
+
 The same build's physical `find` fixture traversed 1,269 entries and found both
 `sd:/BOOT.NDS` and `sd:/GBA`. Native tests completed with ASan/UBSan and all 14
 Python cases; `local/workbench-copy-final-check.status` records exit zero.
