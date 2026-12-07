@@ -221,5 +221,16 @@ iterator before the token list, and keeps explicit descriptor tokens out of
 command arguments. Native tests cover the exact curl command, compact and
 spaced redirects, input redirection, quoted filenames, descriptor arguments,
 and malformed redirects. All native checks pass under ASan/UBSan, and the
-updated full-feature DSi ROM builds successfully. This ROM has not yet been
-installed on the physical card; the current console ROM remains `920f0ad`.
+updated full-feature DSi ROM builds successfully. It was subsequently installed
+as `NDS/nds-shell-dsi.nds`, with the previous ROM backed up locally and the
+read-back SHA-256 verified as
+`dabae16a82163d61e9ccae0f3552e5f9eba20841f84b9ab0d8fa040215f412d0`.
+Physical retesting of this build is pending.
+
+The user also reported `integer expected before '<'` when retrying a compact
+output redirect. This is a misleading literal in the old output-redirection
+parser, not a reversal of the operators. A native reproduction of the old
+parser accepts `URL >file` but rejects `URL>file` with that literal. Switching
+to `<file` invokes input redirection and correctly requires an existing file.
+The new parser tests include both output spacing forms and verify that their
+direction is OUT, while `<` remains IN. The current card ROM is now `a7a2972`.
