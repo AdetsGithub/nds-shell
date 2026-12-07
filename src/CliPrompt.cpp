@@ -41,8 +41,10 @@ void CliPrompt::handleEnter()
 	_enterPressed = true;
 
 	// don't save empty lines!
+#ifndef NDSH_DEV_AGENT
 	if (input.size())
 		lineHistory.emplace_back(input);
+#endif
 }
 
 void CliPrompt::handleLeft()

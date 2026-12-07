@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "Development.hpp"
+#include "CliPrompt.hpp"
 #include "Lexer.hpp"
 #include "Parser.hpp"
 #include "version.h"
@@ -8,18 +9,41 @@
 #include <cstring>
 #include <nds.h>
 
-static unsigned input_events, touch_down, touch_x, touch_y;
+static unsigned input_events, button_events, touch_events, touch_down, touch_x, touch_y;
+static int commands_active;
+static CliPrompt *active_prompt;
+DevelopmentCommandGuard::DevelopmentCommandGuard()
+{
+	++commands_active;
+}
+DevelopmentCommandGuard::~DevelopmentCommandGuard()
+{
+	--commands_active;
+}
+void DevelopmentPrompt(CliPrompt *prompt)
+{
+	active_prompt = prompt;
+}
+static int idle()
+{
+	return commands_active == 0;
+}
 
 static int test(const char *name, char *result, size_t capacity)
 {
 	if (std::strcmp(name, "input-check") == 0)
 	{
 		std::snprintf(result, capacity, "{\"input_events\":%u}", input_events);
-		return input_events ? 0 : EIO;
+		return button_events && touch_events ? 0 : EIO;
 	}
 	if (std::strcmp(name, "smoke") != 0)
 		return ENOENT;
-	input_events = 0;
+	input_events = button_events = touch_events = 0;
+	if (active_prompt)
+	{
+		active_prompt->clearLineHistory();
+		active_prompt->prepareForNextLine();
+	}
 	std::vector<Token> tokens;
 	std::vector<IoRedirect> redirects;
 	std::vector<EnvAssign> assignments;
@@ -35,7 +59,7 @@ static int test(const char *name, char *result, size_t capacity)
 }
 void DevelopmentInit()
 {
-	DdevHooks hooks{ddev_nds_launch, test, ddev_nds_capture};
+	DdevHooks hooks{ddev_nds_launch, test, ddev_nds_capture, idle};
 #ifdef NDSH_DEV_LAUNCHER
 	const char *application = "launcher";
 #else
@@ -57,7 +81,13 @@ void DevelopmentInput(unsigned &held, unsigned &pressed, unsigned &x, unsigned &
 {
 	ddev_nds_input(&held, &pressed, &x, &y);
 	if (ddev_nds_testing() && pressed)
+	{
 		++input_events;
+		if (pressed & ~KEY_TOUCH)
+			++button_events;
+		if (pressed & KEY_TOUCH)
+			++touch_events;
+	}
 	touch_down = ddev_nds_testing() && (pressed & KEY_TOUCH);
 	touch_x = x;
 	touch_y = y;

@@ -85,6 +85,9 @@ void Shell::SourceFile(const std::string &filepath)
 
 void Shell::ProcessLine(std::string_view line)
 {
+#ifdef NDSH_DEV_AGENT
+	DevelopmentCommandGuard guard;
+#endif
 	if (line.empty())
 		return;
 
@@ -264,6 +267,9 @@ void Shell::RedirectOutput(int fd, std::ostream &ostr)
 
 void Shell::StartPrompt()
 {
+#ifdef NDSH_DEV_AGENT
+	DevelopmentPrompt(&prompt);
+#endif
 	ostr << "run 'help' for help\n\n";
 
 	prompt.prepareForNextLine();
@@ -297,4 +303,7 @@ void Shell::StartPrompt()
 			// fold key exits, just like the other commands
 			break;
 	}
+#ifdef NDSH_DEV_AGENT
+	DevelopmentPrompt(nullptr);
+#endif
 }
