@@ -96,3 +96,9 @@ g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
     src/Shell.cpp src/Lexer.cpp src/Parser.cpp tests/shell_input_test.cpp \
     -Wl,--gc-sections -o .cache/tests/shell-input
 .cache/tests/shell-input
+
+g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
+    -fno-omit-frame-pointer -ffunction-sections -fdata-sections -g -Iinclude -Itests/stubs \
+    src/Shell.cpp src/Lexer.cpp src/Parser.cpp tests/shell_redirection_test.cpp \
+    -Wl,--gc-sections -o .cache/tests/shell-redirection
+.cache/tests/shell-redirection

@@ -13,6 +13,48 @@
 
 namespace fs = std::filesystem;
 
+class Shell::ScopedStreams
+{
+	Shell &shell;
+	std::istream *previous_input;
+	std::ostream *previous_output, *previous_error;
+	std::vector<std::unique_ptr<std::istream>> inputs;
+	std::vector<std::unique_ptr<std::ostream>> outputs;
+
+public:
+	explicit ScopedStreams(Shell &owner)
+		: shell(owner),
+		  previous_input(owner.in),
+		  previous_output(owner.out),
+		  previous_error(owner.err)
+	{
+	}
+	~ScopedStreams()
+	{
+		shell.in = previous_input;
+		shell.out = previous_output;
+		shell.err = previous_error;
+	}
+	bool Redirect(const IoRedirect &redirect)
+	{
+		if (redirect.direction == IoRedirect::Direction::IN)
+		{
+			auto stream = shell.RedirectInputFromFile(redirect.fd, redirect.filename);
+			if (!stream)
+				return false;
+			inputs.push_back(std::move(stream));
+		}
+		else
+		{
+			auto stream = shell.RedirectOutputToFile(redirect.fd, redirect.filename);
+			if (!stream)
+				return false;
+			outputs.push_back(std::move(stream));
+		}
+		return true;
+	}
+};
+
 std::ostream &operator<<(std::ostream &ostr, const Token &t)
 {
 	return ostr << (char)t.type << '(' << t.value << ')';
@@ -148,26 +190,23 @@ void Shell::ProcessLine(std::string_view line)
 	Env commandEnv{env};
 	commandEnv.insert(envAssigns.cbegin(), envAssigns.cend());
 
-	// Apply redirections (rightmost takes precedence for same fd)
-	std::vector<std::istream *> opened_istreams;
-	std::vector<std::ostream *> opened_ostreams;
+	// Fail before command execution if any requested stream could not be opened.
+	ScopedStreams streams(*this);
 	for (const auto &redirect : redirects)
-	{
-		if (redirect.direction == IoRedirect::Direction::IN)
-		{
-			if (const auto p = RedirectInputFromFile(redirect.fd, redirect.filename))
-				opened_istreams.emplace_back(p);
-		}
-		else if (redirect.direction == IoRedirect::Direction::OUT)
-		{
-			if (const auto p = RedirectOutputToFile(redirect.fd, redirect.filename))
-				opened_ostreams.emplace_back(p);
-		}
-	}
+		if (!streams.Redirect(redirect))
+			return;
 
 	const auto &command = args[0];
 
-	if (const auto withExtension{command + ".ndsh"}; fsInitialized() && fs::exists(withExtension))
+	std::error_code lookup_error;
+	const std::string withExtension = command + ".ndsh";
+	const bool script_exists = fsInitialized() && fs::exists(withExtension, lookup_error);
+	if (lookup_error)
+	{
+		*err << "shell: command lookup: " << lookup_error.message() << '\n';
+		return;
+	}
+	if (script_exists)
 	{ // Treat .ndsh files as commands!
 		SourceFile(withExtension);
 		return;
@@ -176,48 +215,23 @@ void Shell::ProcessLine(std::string_view line)
 	if (const auto itr = Commands::MAP.find(command); itr != Commands::MAP.cend())
 		itr->second({*out, *err, *in, args, commandEnv, *this});
 	else
-		ostr << "\e[91mshell: unknown command\e[39m\n";
-
-	// free/delete the opened streams (which closes them too)!
-	for (const auto p : opened_istreams)
-		if (p) // null check for sanity
-			delete p;
-	for (const auto p : opened_ostreams)
-		if (p)
-			delete p;
-
-	ResetStreams();
+		*err << "\e[91mshell: unknown command\e[39m\n";
 }
 
-void Shell::ResetStreams()
-{
-	if (in != &std::cin)
-		in = &std::cin;
-	if (out != &ostr)
-		out = &ostr;
-	if (err != &ostr)
-		err = &ostr;
-}
-
-std::ostream *Shell::RedirectOutputToFile(int fd, const std::string &filename)
+std::unique_ptr<std::ostream> Shell::RedirectOutputToFile(int fd, const std::string &filename)
 {
 	if (!fsInitialized())
 	{
-		ostr << "\e[91mshell: fs not initialized\e[39m\n";
+		*err << "\e[91mshell: fs not initialized\e[39m\n";
 		return {};
 	}
 
-	const auto fstrp = new std::ofstream{filename};
-	if (!fstrp)
-	{
-		ostr << "\e[91mshell: cannot allocate ofstream\e[39m\n";
-		return {};
-	}
+	auto fstrp = std::make_unique<std::ofstream>(filename);
 
 	auto &fstr = *fstrp;
 	if (!fstr)
 	{
-		ostr << "\e[91mshell: cannot open file for writing: " << filename << "\e[39m\n";
+		*err << "\e[91mshell: cannot open file for writing: " << filename << "\e[39m\n";
 		return {};
 	}
 
@@ -225,25 +239,20 @@ std::ostream *Shell::RedirectOutputToFile(int fd, const std::string &filename)
 	return fstrp;
 }
 
-std::istream *Shell::RedirectInputFromFile(int fd, const std::string &filename)
+std::unique_ptr<std::istream> Shell::RedirectInputFromFile(int fd, const std::string &filename)
 {
 	if (!fsInitialized())
 	{
-		ostr << "\e[91mshell: fs not initialized\e[39m\n";
+		*err << "\e[91mshell: fs not initialized\e[39m\n";
 		return {};
 	}
 
-	const auto fstrp = new std::ifstream{filename};
-	if (!fstrp)
-	{
-		ostr << "\e[91mshell: cannot allocate ifstream\e[39m\n";
-		return {};
-	}
+	auto fstrp = std::make_unique<std::ifstream>(filename);
 
 	auto &fstr = *fstrp;
 	if (!fstr)
 	{
-		ostr << "\e[91mshell: cannot open file for reading: " << filename << "\e[39m\n";
+		*err << "\e[91mshell: cannot open file for reading: " << filename << "\e[39m\n";
 		return {};
 	}
 

@@ -6,6 +6,7 @@
 #include <nds.h>
 
 #include <iostream>
+#include <memory>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -37,17 +38,10 @@ private:
 	// This is set by the `exit` command.
 	bool shouldExit{};
 
-	// Creates a `std::ofstream` from `filename` and calls `RedirectOutput(fd, fstr)`.
-	// The returned `std::ostream *` MUST be free'd/deleted.
-	std::ostream *RedirectOutputToFile(int fd, const std::string &filename);
-
-	// Creates a `std::ifstream` from `filename` and calls `RedirectInput(fd, fstr)`.
-	// The returned `std::istream *` MUST be free'd/deleted.
-	std::istream *RedirectInputFromFile(int fd, const std::string &filename);
-
-	// Sets `in`, `out`, and `err` back to their defaults.
-	// Does NOT free any resources that they previously pointed to!
-	void ResetStreams();
+	// The execution scope owns redirects and restores the caller's streams.
+	class ScopedStreams;
+	std::unique_ptr<std::ostream> RedirectOutputToFile(int fd, const std::string &filename);
+	std::unique_ptr<std::istream> RedirectInputFromFile(int fd, const std::string &filename);
 
 public:
 	const int console;

@@ -52,6 +52,12 @@ bool ParseRedirect(TokenIterator &itr, IoRedirect &ior, TokenIterator begin, Tok
 		}
 	}
 
+	if ((input && fd != 0) || (!input && fd != 1 && fd != 2))
+	{
+		std::cerr << "\e[91mshell: unsupported redirection descriptor\e[39m\n";
+		return false;
+	}
+
 	if (input)
 	{
 		std::error_code ec;
@@ -77,6 +83,15 @@ bool ParseTokens(
 {
 	const auto tokensBegin{tokens.cbegin()}, tokensEnd{tokens.cend()};
 	bool firstArgPlaced{};
+
+	// Control operators need an execution graph. Never silently merge commands.
+	for (const auto &token : tokens)
+		if (token.type == Token::Type::PIPE || token.type == Token::Type::OR || token.type == Token::Type::AND ||
+			token.type == Token::Type::SEMICOLON || token.type == Token::Type::AMPERSAND)
+		{
+			std::cerr << "\e[91mshell: command chaining and pipelines are not supported yet\e[39m\n";
+			return false;
+		}
 
 	// First pass: collect all redirections
 	for (auto itr = tokensBegin; itr < tokensEnd; ++itr)
