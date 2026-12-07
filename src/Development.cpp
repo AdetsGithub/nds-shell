@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #include "Development.hpp"
+#include "BinaryTools.hpp"
 #include "CliPrompt.hpp"
+#include "FileHash.hpp"
 #include "Inventory.hpp"
 #include "Lexer.hpp"
 #include "Parser.hpp"
@@ -12,6 +14,7 @@
 #include <cstring>
 #include <fstream>
 #include <nds.h>
+#include <sstream>
 
 static unsigned input_events, button_events, touch_events, touch_down, touch_x, touch_y;
 static int commands_active;
@@ -35,6 +38,56 @@ static int idle()
 
 static int test(const char *name, char *result, size_t capacity)
 {
+	if (std::strcmp(name, "triage") == 0)
+	{
+		static constexpr char fixture[] = "DSi workbench\n\0ELF-test\1TAIL";
+		const std::string path = std::string(FilesystemRoot()) + "DSiDev/work/results/triage.bin";
+		std::ofstream file(path, std::ios::binary | std::ios::trunc);
+		file.write(fixture, sizeof fixture - 1);
+		file.close();
+		if (!file)
+			return EIO;
+		std::string digest;
+		int error = HashFile(path, digest);
+		if (error)
+			return error;
+		if (digest != "e26647dd5b8f8789223d647f9459f5642ded64afb9734e96fbc08ff5c6cf4f9b")
+			return EIO;
+		std::ifstream input(path, std::ios::binary);
+		std::ostringstream report;
+		error = BinaryTools::Hexdump(input, report, 256);
+		if (error)
+			return error;
+		input.clear();
+		input.seekg(0);
+		error = BinaryTools::Strings(input, report, 4);
+		if (error)
+			return error;
+		input.clear();
+		input.seekg(0);
+		BinaryTools::Counts counts;
+		error = BinaryTools::Count(input, counts);
+		if (error || counts.bytes != sizeof fixture - 1)
+			return EIO;
+		report << "SHA-256: " << digest << '\n';
+		report << "lines=" << counts.lines << " words=" << counts.words << " bytes=" << counts.bytes << '\n';
+		std::ofstream output(std::string(FilesystemRoot()) + "DSiDev/work/results/triage.txt");
+		output << report.str();
+		output.close();
+		if (!output)
+			return EIO;
+		std::printf(
+			"\e[2J\e[HDSi workbench\nNative SD binary triage: PASS\nSHA-256: verified\nHexdump / strings / wc: "
+			"PASS\nBuild: %s\n",
+			GIT_HASH.data());
+		std::snprintf(
+			result,
+			capacity,
+			"{\"test\":\"triage\",\"sha256\":\"%s\",\"bytes\":%llu}",
+			digest.c_str(),
+			static_cast<unsigned long long>(counts.bytes));
+		return 0;
+	}
 	if (std::strcmp(name, "organize") == 0)
 	{
 		const int error = OrganizeWorkbench(FilesystemRoot());

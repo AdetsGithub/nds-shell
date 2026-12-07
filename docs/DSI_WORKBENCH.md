@@ -75,3 +75,23 @@ hook. This keeps file parsing reusable in native tests and future UI views.
 
 These commands currently take file arguments; stdin pipelines and Unicode word
 segmentation are not implemented. Output can be redirected to ordinary SD files.
+
+## Physical results, 7 December 2026
+
+Migration `001` completed on DSi build `3f1e9f8`, then passed an idempotent second
+run. A fresh native SD inventory verified all five destinations and absent
+original paths; 1,007 protected entries retained identical path/type/size
+metadata. Five SHA-256 receipts were created on-card. This metadata comparison
+is not a byte-for-byte audit of every unrelated game or save. Per-move hashing
+and the second-run receipt checks ran on the console itself.
+
+Local evidence is retained under ignored `local/workbench/`: before/after
+inventories, deployment records, both migration test replies and
+`layout-verification.json`. The later binary-tool build `e09b3ab` also launched
+and reported ready wirelessly. Native tests use ASan/UBSan; no emulator radio or
+native-SD result is claimed.
+
+The named `triage` development test writes a fixed binary fixture to native SD,
+checks its SHA-256 against a known value, runs the portable binary tools, and
+writes `results/triage.txt` inside the deployment workspace for host readback.
+It does not inspect personal files or terminal history.
