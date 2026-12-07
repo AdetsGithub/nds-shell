@@ -26,6 +26,7 @@ if(NDS_TOOLCHAIN_VENDOR STREQUAL "dkp")
 endif()
 
 ## options
+option(NDSH_DSI_NATIVE_SD "Use only the native DSi SD slot (BlocksDS)" OFF)
 option(NDSH_MULTICONSOLE "Enable multiconsole" ON)
 option(NDSH_THREADING "Enable multithreading" ON)
 option(NDSH_CURL "Enable libcurl for HTTP(S) and WebSocket" ON)
@@ -38,6 +39,9 @@ set_property(CACHE NDSH_SSL_BACKEND PROPERTY STRINGS "WolfSSL" "MbedTLS")
 message(STATUS "**** Selected SSL backend: '${NDSH_SSL_BACKEND}'")
 
 ## validation
+if(NDSH_DSI_NATIVE_SD AND NOT NDS_TOOLCHAIN_VENDOR STREQUAL "blocks")
+	message(FATAL_ERROR "Native DSi SD policy requires BlocksDS.")
+endif()
 if(NDS_TOOLCHAIN_VENDOR STREQUAL "blocks")
 	message(AUTHOR_WARNING "BlocksDS toolchain detected. Disabling threading and multicon, as it's not ready yet.")
 	setcb(NDSH_MULTICONSOLE OFF)
@@ -55,6 +59,7 @@ endif()
 ## sources
 set(NDSH_SOURCES
 	src/main.cpp
+	src/Storage.cpp
 	src/Shell.cpp
 	src/CliPrompt.cpp
 	src/Consoles.cpp
@@ -143,6 +148,11 @@ if(NDS_TOOLCHAIN_VENDOR STREQUAL "dkp")
 	target_link_libraries(nds-shell PRIVATE dswifi9 fat) # libnds is linked by default
 elseif(NDS_TOOLCHAIN_VENDOR STREQUAL "blocks")
 	target_link_libraries(nds-shell PRIVATE dswifi9)
+endif()
+
+if(NDSH_DSI_NATIVE_SD)
+	target_compile_definitions(nds-shell PRIVATE NDSH_DSI_NATIVE_SD)
+	target_link_options(nds-shell PRIVATE -Wl,--wrap=dldiGetInternal)
 endif()
 
 ## VERY important options

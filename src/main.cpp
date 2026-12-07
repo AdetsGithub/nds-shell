@@ -1,5 +1,6 @@
 #include "Consoles.hpp"
 #include "Shell.hpp"
+#include "Storage.hpp"
 #include "version.h"
 
 #if defined(NDSH_THREADING) && defined(NDSH_CURL)
@@ -7,7 +8,6 @@
 #endif
 
 #include <dswifi9.h>
-#include <fat.h>
 #include <nds.h>
 #ifndef __BLOCKSDS__
 	#include <wfc.h>
@@ -36,16 +36,19 @@ void InitResources()
 	if (isDSiMode())
 		ostr << "DSi mode detected!\n";
 
+#ifdef NDSH_DSI_NATIVE_SD
+	ostr << "storage: native sd:/ only\n";
+#endif
 	ostr << "initializing filesystem...";
 
-	if (!fatInitDefault())
+	if (!InitFilesystem())
 	{
 		ostr << "\r\e[2K\e[91mfat init failed: filesystem commands will "
 				"not work\n";
 	}
 	else
 	{
-		ostr << "\r\e[2K\e[92mfilesystem intialized!\n";
+		ostr << "\r\e[2K\e[92mfilesystem initialized!\n";
 		fsInit = true;
 	}
 

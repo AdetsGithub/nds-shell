@@ -20,6 +20,16 @@
 				"CMAKE_BUILD_TYPE": "Release",
 				"NDS_TOOLCHAIN_VENDOR": "blocks"
 			}
+		},
+		{
+			"name": "blocksds-dsi",
+			"displayName": "BlocksDS native DSi SD",
+			"inherits": "blocksds-release",
+			"binaryDir": "${sourceDir}/build/blocksds-dsi",
+			"toolchainFile": "$env{BLOCKSDS}/cmake/BlocksDSi.cmake",
+			"cacheVariables": {
+				"NDSH_DSI_NATIVE_SD": "ON"
+			}
 		}
 	]
 }
