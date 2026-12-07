@@ -292,16 +292,15 @@ int ddev_execute(Ddev *d, const uint8_t *p, size_t n, uint8_t *out, size_t *out_
         return ENOTSUP;
     }
 }
-void ddev_input_frame(Ddev *d, uint32_t *held, uint32_t *pressed, unsigned *x, unsigned *y) {
-    static uint32_t previous;
+void ddev_input_frame(Ddev *d, unsigned *held, unsigned *pressed, unsigned *x, unsigned *y) {
     if (!d->testing || !d->frames) {
-        previous = 0;
+        d->previous = 0;
         return;
     }
     *held |= d->held;
-    *pressed |= d->held & ~previous;
+    *pressed |= d->held & ~d->previous;
     *x = d->x;
     *y = d->y;
-    previous = d->held;
+    d->previous = d->held;
     d->frames--;
 }

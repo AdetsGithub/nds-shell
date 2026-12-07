@@ -40,7 +40,7 @@ typedef struct {
     uint8_t digest[32];
     DdevSha sha;
     DdevHooks hooks;
-    uint32_t held, frames;
+    uint32_t held, frames, previous;
     unsigned x, y;
     int testing;
     char launch_path[DDEV_PATH];
@@ -50,7 +50,7 @@ void ddev_close(Ddev *d);
 int ddev_path(Ddev *d, const char *relative, char out[DDEV_PATH]);
 /* Command consists of opcode followed by its bounded binary arguments. */
 int ddev_execute(Ddev *d, const uint8_t *command, size_t length, uint8_t *out, size_t *out_length);
-void ddev_input_frame(Ddev *d, uint32_t *held, uint32_t *pressed, unsigned *x, unsigned *y);
+void ddev_input_frame(Ddev *d, unsigned *held, unsigned *pressed, unsigned *x, unsigned *y);
 #ifdef __cplusplus
 }
 #endif
