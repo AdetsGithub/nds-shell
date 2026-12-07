@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """DSiDev host service and automation CLI. Standard library only. SPDX: MIT."""
 import argparse
+import fcntl
 import hashlib
 import hmac
 import http.client
@@ -17,6 +18,7 @@ import time
 import zlib
 
 MAX_BODY = 8192
+MAX_CONTROL = 12288
 CHUNK = 4096
 OPS = dict(ping=0, begin=1, write=2, finish=3, read=4, ls=5, delete=6,
            mkdir=7, launch=8, test=9, input=10, capture=11, end=12)
@@ -66,7 +68,7 @@ class Store:
             request BLOB NOT NULL, response BLOB NOT NULL);
         CREATE TABLE IF NOT EXISTS device(id INTEGER PRIMARY KEY CHECK(id=1),
             app TEXT, revision TEXT, seen REAL, nonce BLOB);
-        CREATE TABLE IF NOT EXISTS launches(id INTEGER PRIMARY KEY, revision TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS controls(nonce TEXT PRIMARY KEY, seen REAL NOT NULL);
         """)
         self.db.commit()
 
@@ -88,8 +90,21 @@ class Store:
         with self.lock:
             row = self.db.execute("SELECT app,revision,seen FROM device WHERE id=1").fetchone()
             pending = self.db.execute("SELECT count(*) FROM jobs WHERE state!='done'").fetchone()[0]
+            identity = self.db.execute("SELECT nonce FROM device WHERE id=1").fetchone()
         return dict(app=row[0] if row else None, revision=row[1] if row else None,
-                    age=time.time()-row[2] if row else None, pending=pending)
+                    age=time.time()-row[2] if row else None, pending=pending,
+                    session=identity[0].hex() if identity else None)
+
+    def authorize_control(self, request):
+        nonce, timestamp = request["nonce"], request["timestamp"]
+        if not isinstance(nonce, str) or len(nonce) != 32 or abs(time.time()-timestamp) > 60:
+            raise ValueError("expired control request")
+        with self.lock, self.db:
+            self.db.execute("DELETE FROM controls WHERE seen < ?", (time.time()-120,))
+            try:
+                self.db.execute("INSERT INTO controls VALUES (?,?)", (nonce, time.time()))
+            except sqlite3.IntegrityError as exc:
+                raise ValueError("replayed control request") from exc
 
     def exchange(self, key, data):
         nonce, sequence, payload = unpack(key, b"request", data)
@@ -141,7 +156,10 @@ class Store:
 
 
 def credentials(directory):
-    return bytes.fromhex((Path(directory) / "key").read_text().strip())
+    key = bytes.fromhex((Path(directory) / "key").read_text().strip())
+    if len(key) != 32:
+        raise ValueError("pairing key must contain 32 bytes")
+    return key
 
 
 def serve(args):
@@ -156,7 +174,7 @@ def serve(args):
             self.connection.settimeout(10)
             try:
                 size = int(self.headers.get("Content-Length", "-1"))
-                if size < 0 or size > MAX_BODY+64 or self.headers.get("Transfer-Encoding"):
+                if size < 0 or size > (MAX_CONTROL if self.path == "/v1/control" else MAX_BODY+64) or self.headers.get("Transfer-Encoding"):
                     raise ValueError("invalid body size")
                 body = self.rfile.read(size)
                 if len(body) != size:
@@ -171,6 +189,7 @@ def serve(args):
                     if not hmac.compare_digest(signature, expected):
                         raise ValueError("authentication failed")
                     request = json.loads(body)
+                    store.authorize_control(request)
                     action = request["action"]
                     if self.path != "/v1/control":
                         raise ValueError("unknown endpoint")
@@ -182,11 +201,13 @@ def serve(args):
                         result = {"id": store.add(bytes.fromhex(request["command"]))}
                     else:
                         raise ValueError("unknown action")
-                    result = json.dumps(result).encode()
+                    result = json.dumps({"nonce": request["nonce"], "result": result}).encode()
                     mime = "application/json"
                 self.send_response(200)
                 self.send_header("Content-Type", mime)
                 self.send_header("Content-Length", str(len(result)))
+                if mime == "application/json":
+                    self.send_header("X-DSiDev-Auth", hmac.digest(key, b"control-response\0"+result, "sha256").hex())
                 self.send_header("Connection", "close")
                 self.end_headers()
                 self.wfile.write(result)
@@ -208,6 +229,7 @@ class Client:
         self.key, self.host, self.port, self.timeout = credentials(args.state), args.host, args.port, args.timeout
 
     def control(self, **request):
+        request.update(nonce=secrets.token_hex(16), timestamp=time.time())
         body = json.dumps(request).encode()
         headers = {"X-DSiDev-Auth": hmac.digest(self.key, b"control\0"+body, "sha256").hex(),
                    "Content-Type": "application/json"}
@@ -217,7 +239,14 @@ class Client:
             response = conn.getresponse()
             if response.status != 200:
                 raise RuntimeError("host service rejected request")
-            return json.loads(response.read())
+            raw = response.read(MAX_CONTROL+1)
+            expected = hmac.digest(self.key, b"control-response\0"+raw, "sha256").hex()
+            if not hmac.compare_digest(response.getheader("X-DSiDev-Auth", ""), expected):
+                raise RuntimeError("invalid host response authentication")
+            value = json.loads(raw)
+            if value["nonce"] != request["nonce"]:
+                raise RuntimeError("replayed host response")
+            return value["result"]
         finally:
             conn.close()
 
@@ -238,7 +267,8 @@ class Client:
         size = path.stat().st_size
         if size > 16*1024*1024:
             raise ValueError("file exceeds 16 MiB")
-        digest = hashlib.file_digest(path.open("rb"), "sha256").digest()
+        with path.open("rb") as source_file:
+            digest = hashlib.file_digest(source_file, "sha256").digest()
         self.command("begin", relative(target)+struct.pack(">I", size)+digest)
         with path.open("rb") as f:
             offset = 0
@@ -311,11 +341,11 @@ def main():
         directory = Path(args.state);directory.mkdir(parents=True,exist_ok=True,mode=0o700)
         key = directory/"key"
         if not key.exists():
-            with key.open("x",opener=lambda p,f:os.open(p,f,0o600)) as f:
+            with open(key,"x",opener=lambda p,f:os.open(p,f,0o600)) as f:
                 f.write(secrets.token_hex(32)+"\n")
         credentials(args.state)  # Validate before producing card config.
         config = directory/"agent.cfg"
-        with config.open("w",opener=lambda p,f:os.open(p,f,0o600)) as f:
+        with open(config,"w",opener=lambda p,f:os.open(p,f,0o600)) as f:
             f.write(f"{args.address}\n{args.port}\n{key.read_text().strip()}\n")
         print(json.dumps(dict(config=str(config))))
         return
@@ -323,6 +353,13 @@ def main():
         serve(args);return
     if args.action == "png":
         png(args.source,args.target);return
+    # Serialize file/deployment transactions from independent automation processes.
+    lock_file = (Path(args.state)/"client.lock").open("a")
+    if args.action not in ("status", "job"):
+        try:
+            fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise RuntimeError("another development transaction is active") from exc
     client = Client(args)
     if args.action == "status":
         result = client.control(action="status")
@@ -351,7 +388,7 @@ def main():
             deadline=time.monotonic()+60
             while time.monotonic()<deadline:
                 status=client.control(action="status")
-                if status["app"]==args.app and status["revision"]==revision and status["age"]<5:
+                if status["app"]==args.app and status["revision"]==revision and status["age"]<5 and status["session"]!=old["session"]:
                     manifest["healthy"]=True;break
                 time.sleep(0.25)
             else:
