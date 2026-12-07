@@ -207,3 +207,47 @@ sha256sum sd:/Workbench/reports/location-tcp.tsv > sd:/Workbench/manifests/locat
 The fixed `network` hardware fixture tests only the laptop's disposable SSH
 listener (`10.42.0.1:2224`) and a verified non-listening laptop port (`:1`). It
 writes `results/network.tsv`. It avoids reentering the agent from a test hook.
+
+## Catalog and network acceptance, 7 December 2026
+
+Build `83ba411` completed a managed wireless deployment and enumerated 12 DS
+card images on native SD. Readback of `results/games.tsv` verified contiguous
+indexes, filename ordering, and omission of metadata/homebrew entries. Mario
+Kart is currently index 4; indexes can change when files are renamed or added.
+Evidence is under `local/workbench/catalog-*` and `games.tsv`.
+
+Build `919b45f` connected to the laptop's fixed SSH fixture in 17 ms. Its closed
+port test exposed a platform difference: the DSi returned `ECONNRESET` (104),
+where native loopback returned `ECONNREFUSED`. Build `b3bfbe6` added a distinct
+`reset` state and a regression test. The repeated physical fixture passed with
+`2224: open / 16 ms / errno 0` and `1: reset / 17 ms / errno 104`. These are
+individual observations, not a performance benchmark. The original errno is
+retained for interpretation. Evidence is in `local/workbench/network-reset*`.
+The full native suite, including 14 Python cases, completed successfully; its
+explicit completion witness is `local/workbench-network-reset-check.status`.
+
+The new managed deployment helper was exercised against the real DSi. It read
+the build revision, validated the ROM checksum, created an immutable snapshot,
+and retained a successful matching-build deployment result. Completed transient
+units can be stopped after recording their results; `dsidev.service` stays on.
+
+## GBA integration findings
+
+The existing ARM7-DLDI runner requires a separate storage handoff from the
+native-SD-only shell. The pinned hbmenu loader disables DLDI patching for `sd:`
+launches, and the runner forwards disk operations to an ARM7 DLDI driver. A raw
+chainload with a filename argument alone is therefore insufficient as a general
+native-SD launch policy. Evaluate the installed homebrew bootstrap as that
+bridge rather than re-enabling the inherited flashcart driver.
+
+The runner's [startup code](https://github.com/Gericom/GBARunner2/blob/master/arm9/source/setup.s)
+copies a ROM argument, and its [SD startup](https://github.com/Gericom/GBARunner2/blob/master/arm9/source/sd_access.cpp)
+strips a device prefix before opening it. Its [save loader](https://github.com/Gericom/GBARunner2/blob/master/arm9/source/gbaBoot.vram.cpp)
+derives an adjacent `.sav` path and detects save type/size. Preserve that
+responsibility in the runner; the shell should validate the plan, protect
+existing saves and configure the handoff. The installed runner/bootstrap
+combination and actual GBA boot remain unverified.
+
+Shell review also found pre-existing lexer bounds issues around incomplete
+quotes, escapes, variables, and leading whitespace. Harden these with bounded
+string-view regression tests before expanding the command language further.
