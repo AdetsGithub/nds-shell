@@ -53,3 +53,44 @@ The separate DSi preset will use `dist/blocksds-dsi/`.
 The baseline ROM will retain upstream runtime code with a build-only change:
 WolfSSL's `stringop-truncation` warning remains visible but is not fatal.
 The exact unmodified build log is `.cache/upstream-build.log`.
+
+## Physical test procedure
+
+1. Copy the two ROMs into the card's `NDS/` directory with distinct names:
+   `nds-shell-baseline.nds` and `nds-shell-dsi.nds`. Leave existing launchers,
+   startup files, SSH configuration and user data untouched.
+2. Start the laptop hotspot (`nmcli connection up DSi-Link`) and the fixture
+   server (`python3 scripts/serve-probe.py`). This server serves only one fixed
+   text response, not files from your laptop. A local request verifies the
+   server itself, not the DSi's radio.
+3. Launch the baseline directly from Unlaunch, in DSi mode. Record startup SD
+   and Wi-Fi messages. If autoconnect waits, try START. If startup is stuck
+   inside the blocking SDK call, power off before trying the DSi ROM.
+4. Launch the DSi ROM directly from Unlaunch and press START for its shell.
+   Run these commands separately:
+
+   ```text
+   isdsimode
+   pwd
+   ls sd:/
+   wifi scan
+   wifi connect DSi-Link
+   wifi status
+   ipinfo
+   curl http://10.42.0.1:8000/probe.txt
+   curl http://10.42.0.1:8000/probe.txt > sd:/ndsh-probe.txt
+   cat sd:/ndsh-probe.txt
+   ```
+
+   Enter the hotspot password only when the separate password prompt appears.
+   Expect DSi mode `yes`, a native `sd:/` directory listing, a `10.42.0.x`
+   address with gateway `10.42.0.1`, and `nds-shell hotspot probe OK` from
+   both the network request and the saved file. The laptop should report
+   `Probe delivered to 10.42.0.x`.
+5. After the command returns, run `poweroff`, restart the DSi ROM, and run
+   `cat sd:/ndsh-probe.txt` again. This tests persistence across power cycles.
+   Reconnect the SD card to the laptop for independent byte-for-byte checking.
+   Remove only the new probe file after verification if desired.
+
+Record the first failing stage verbatim. A successful directory listing proves
+read access; it does not prove writes, persistence, association, DHCP or traffic.
