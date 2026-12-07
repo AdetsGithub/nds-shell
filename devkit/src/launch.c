@@ -9,8 +9,8 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-int ddev_nds_launch(const char *path) {
-    if (strncmp(path, "sd:/DSiDev/work/", 15))
+static int launch(const char *path, int record_pending) {
+    if (strncmp(path, "sd:/", 4))
         return EACCES;
     /* Reject truncated/malformed ROMs before disabling hardware or interrupts. */
     FILE *f = fopen(path, "rb");
@@ -35,7 +35,7 @@ int ddev_nds_launch(const char *path) {
         if (!length || start < 512 || start > (uint32_t)size || length > (uint32_t)size - start)
             return EINVAL;
     }
-    int journal = ddev_boot_pending(path);
+    int journal = record_pending ? ddev_boot_pending(path) : 0;
     if (journal)
         return journal;
     const char *args[] = {path, "--dsidev", NULL};
@@ -49,4 +49,14 @@ int ddev_nds_launch(const char *path) {
     if (result)
         Wifi_InitDefault(INIT_ONLY | WIFI_ATTEMPT_DSI_MODE);
     return result ? EIO : 0;
+}
+
+int ddev_nds_launch(const char *path) {
+    if (strncmp(path, "sd:/DSiDev/work/", 15))
+        return EACCES;
+    return launch(path, 1);
+}
+
+int ddev_nds_launch_local(const char *path) {
+    return launch(path, 0);
 }

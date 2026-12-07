@@ -110,3 +110,10 @@ For binary triage, use `hexdump [-n bytes] <file>` (first 256 bytes by default),
 `strings [-n minimum] <file>` (ASCII runs of at least four by default), and
 `wc <files...>` (lines, ASCII words, bytes). These tools stream their input;
 output redirection works with the normal shell parser.
+
+The development edition also has `rominfo <nds-file>`, `run <homebrew.nds>`,
+and `play [--plan] <ds-game.nds>`. `play --plan` is read-only. Game launching uses
+the installed nds-bootstrap and an existing nonempty `.sav` beside the game or
+in its `saves/` folder; ambiguous saves and DSiWare are refused. Bootstrap
+configuration backups are kept under `sd:/Workbench/launch/`. Running another
+application replaces the shell and its development agent until you return.

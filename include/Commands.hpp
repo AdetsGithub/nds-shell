@@ -28,6 +28,11 @@ void sha256sum(const Context &);
 void hexdump(const Context &);
 void strings(const Context &);
 void wc(const Context &);
+#ifdef NDSH_DEV_AGENT
+void run(const Context &);
+void play(const Context &);
+void rominfo(const Context &);
+#endif
 #ifdef NDSH_CURL
 void curl(const Context &);
 #endif

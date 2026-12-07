@@ -26,7 +26,7 @@ devkit/tests/check.sh
 
 g++ -std=c++23 -Wall -Wextra -Werror -Wformat=2 -Wno-unused-parameter \
     -fsanitize=address,undefined -fno-omit-frame-pointer -g -DNDSH_DEV_AGENT \
-    -Itests/development-stubs -Iinclude -Idevkit/include src/Development.cpp src/BinaryTools.cpp src/WorkbenchLayout.cpp src/FileHash.cpp .cache/tests/shared-crypto.o \
+    -Itests/development-stubs -Iinclude -Idevkit/include src/Development.cpp src/LaunchPolicy.cpp src/BinaryTools.cpp src/WorkbenchLayout.cpp src/FileHash.cpp .cache/tests/shared-crypto.o \
     src/Lexer.cpp src/Parser.cpp src/Inventory.cpp tests/development_test.cpp -o .cache/tests/development
 .cache/tests/development > .cache/tests/development-result.log
 printf '%s\n' 'Development smoke-test formatting and command-idle checks passed (ASan/UBSan).'
@@ -51,3 +51,17 @@ g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
     -fno-omit-frame-pointer -g -Iinclude src/BinaryTools.cpp tests/binary_tools_test.cpp \
     -o .cache/tests/binary-tools
 .cache/tests/binary-tools
+
+g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
+    -fno-omit-frame-pointer -g -Iinclude src/LaunchPolicy.cpp tests/launch_policy_test.cpp \
+    -o .cache/tests/launch-policy
+.cache/tests/launch-policy
+
+gcc -std=gnu11 -Wall -Wextra -Werror -fsanitize=address,undefined \
+    -fno-omit-frame-pointer -g -Idevkit/include -c devkit/src/storage.c -o .cache/tests/launch-storage.o
+g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
+    -fno-omit-frame-pointer -g -Iinclude -Itests/stubs -Idevkit/include \
+    src/commands/launch.cpp src/LaunchPolicy.cpp src/FileHash.cpp \
+    .cache/tests/shared-crypto.o .cache/tests/launch-storage.o tests/launch_commands_test.cpp \
+    -o .cache/tests/launch-commands
+.cache/tests/launch-commands

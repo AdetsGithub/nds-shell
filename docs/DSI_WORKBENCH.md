@@ -95,3 +95,31 @@ The named `triage` development test writes a fixed binary fixture to native SD,
 checks its SHA-256 against a known value, runs the portable binary tools, and
 writes `results/triage.txt` inside the deployment workspace for host readback.
 It does not inspect personal files or terminal history.
+
+## Local launching (development edition)
+
+`rominfo file.nds` validates ARM9/ARM7 file extents and prints title, game code,
+unit code and executable sizes. This is structural validation, not a signature
+or trust check. `run file.nds` chainloads homebrew from the native SD filesystem.
+Local launching does not change the remote deployment workspace boundary or
+record games as healthy development releases.
+
+`play --plan file.nds` validates a DS/DSi-enhanced card image and selects its
+existing nonempty save, either alongside the ROM or in the sibling `saves/`
+directory. Two saves are treated as ambiguous. DSiWare, missing saves, and save
+creation require further policies; GBA launching is also separate work.
+
+`play file.nds` stores a hash-named verified backup of the current
+`_nds/nds-bootstrap.ini` under `Workbench/launch/`, installs a minimal launch
+configuration using recoverable FAT replacement, then chainloads the installed
+release bootstrap. It uses conservative DS-mode defaults. It does not reproduce
+all TWiLight Menu++ per-game options or AP-fix selection, so game compatibility
+needs physical verification. Original game and save data are not copied or
+modified during planning/configuration.
+
+The bootstrap integration follows the upstream [configuration documentation](https://github.com/DS-Homebrew/nds-bootstrap/blob/master/DOCUMENTATION.md).
+`QUIT_PATH` asks supported bootstrap versions to return to
+`NDS/dsidev-launcher.nds`; older installed versions may ignore it. Once a game or
+uninstrumented homebrew takes over, the development agent is no longer running.
+It must return to an instrumented application before the laptop can communicate
+again. Do not treat an acknowledged chainload as a verified game boot.

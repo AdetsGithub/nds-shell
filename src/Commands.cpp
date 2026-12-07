@@ -175,6 +175,11 @@ const Map MAP{
 	{"hexdump", hexdump},
 	{"strings", strings},
 	{"wc", wc},
+#ifdef NDSH_DEV_AGENT
+	{"run", run},
+	{"play", play},
+	{"rominfo", rominfo},
+#endif
 	{"echo", echo},
 	{"cd", cd},
 	{"ls", ls},

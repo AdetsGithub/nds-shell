@@ -16,6 +16,8 @@ void ddev_nds_stop(void);
 /* Capture the supported bitmap/text backgrounds, excluding sprites, 3D and affine transforms. */
 int ddev_nds_capture(const char *directory);
 int ddev_nds_launch(const char *path);
+/* Local shell only: launch a native-SD program without agent health journaling. */
+int ddev_nds_launch_local(const char *path);
 #ifdef __cplusplus
 }
 #endif

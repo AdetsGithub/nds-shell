@@ -4,6 +4,7 @@
 #include "CliPrompt.hpp"
 #include "FileHash.hpp"
 #include "Inventory.hpp"
+#include "LaunchPolicy.hpp"
 #include "Lexer.hpp"
 #include "Parser.hpp"
 #include "Storage.hpp"
@@ -38,6 +39,20 @@ static int idle()
 
 static int test(const char *name, char *result, size_t capacity)
 {
+	if (std::strcmp(name, "play-plan") == 0)
+	{
+		GameLaunchPlan plan;
+		const int error = PlanGameLaunch("sd:/NDS/Mario Kart.nds", "sd:/", plan);
+		if (error)
+			return error;
+		std::ofstream output("sd:/DSiDev/work/results/launch-plan.ini");
+		output << plan.configuration;
+		output.close();
+		if (!output)
+			return EIO;
+		std::snprintf(result, capacity, "{\"planned\":true,\"configuration_changed\":false}");
+		return 0;
+	}
 	if (std::strcmp(name, "triage") == 0)
 	{
 		static constexpr char fixture[] = "DSi workbench\n\0ELF-test\1TAIL";
