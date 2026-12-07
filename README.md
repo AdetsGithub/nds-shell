@@ -94,6 +94,11 @@ editions include a GPL ROM loader; normal builds retain their existing behavior.
 
 ## DSi workbench tools
 
+The current development workbench is installed at
+`sd:/apps/Workbench/Workbench.nds`; select DSi mode when launching it.
+`NDS/dsidev-launcher.nds` remains the recovery entry. Verified publication and
+repeat-publication checks passed on physical build `0dc9185`.
+
 `cmp <file1> <file2>` compares binary files without changing them. It reports
 the first differing byte (counting from one), including where one file ends,
 or confirms identical files with their byte count. It uses fixed-size buffers

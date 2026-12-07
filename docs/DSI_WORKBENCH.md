@@ -484,7 +484,15 @@ ROM; it accepts no source or destination parameter and refuses a recovery-only
 launcher or a ROM started outside the workspace. End the controlled operation
 with `scripts/dsidev end`. Native tests cover repeat publication, archive
 preservation, corrupted archives, invalid sources and interrupted replacement.
-Physical publication is pending this build.
+Physical build `0dc9185` successfully published the stable entry, verifying the
+copy's SHA-256 on native SD. Repeating publication succeeded without changing
+the selected bytes. The subsequent controlled smoke test passed and the agent
+reported the expected revision with no pending commands. Evidence is
+`local/workbench/stable-publish-device-test.json`,
+`stable-publish-repeat-device-test.json`, `integrity-smoke-device-test.json`
+and `integrity-final-status.json`. This verifies publication and short-term
+operation; the menu entry itself has not been manually launched, and physical
+previous-version archiving has not yet been exercised.
 
 ## Network crash under investigation
 
