@@ -197,3 +197,21 @@ change. It remains the initial recovery launcher; newly deployed applications
 include that retry policy. Physical handoff, reconnection, input/capture results
 and service-restart recovery on the real console remain **unverified** until
 the user launches the installed ROM and the device reports to the host.
+
+### Native SD startup correction
+
+The first physical launch of `f7c5547` initialized native SD and Wi-Fi but failed
+before contacting the host. Its generic message incorrectly described every
+initialization error as a missing/invalid configuration. The card's three-line
+configuration was subsequently checked against the host copy and matched.
+The launcher also retained the nds-shell menu title and disabled START, making
+the failure look like a freeze.
+
+Build `58bc49b` skips the mounted `sd:` volume when creating workspace directories,
+reports initialization stage and errno without exposing the pairing secret, and
+allows START to open a local shell. Its ROM banner explicitly names it DSiDev
+launcher. A native test that makes `mkdir("sd:")` fail rejects the old code and
+passes the correction. FatFs-style rename tests also cover replacing an existing
+session counter/file and recovering interrupted activation. Those tests and the
+ten Python cases pass; both corrected development ROMs cross-build. Physical
+connection and ROM handoff remain to be tested with this correction.
