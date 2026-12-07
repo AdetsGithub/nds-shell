@@ -1,6 +1,7 @@
 #include "Commands.hpp"
 #include "NetUtils.hpp"
 #include "Shell.hpp"
+#include "Storage.hpp"
 
 #include <dswifi9.h>
 #include <nds.h>
@@ -20,7 +21,7 @@
 namespace fs = std::filesystem;
 
 #ifndef __BLOCKSDS__
-#include <sys/iosupport.h>
+	#include <sys/iosupport.h>
 
 // from newlib:libgloss/libsysbase/iosupport.c
 extern const devoptab_t dotab_stdnull;
@@ -71,21 +72,17 @@ void cd(const Context &ctx)
 		return;
 	}
 
-	if (ctx.args.size() == 1)
+	const std::string path = ctx.args.size() == 1 ? FilesystemRoot() : ctx.args[1];
+	std::error_code ec;
+	fs::current_path(path, ec);
+	if (ec)
 	{
-		ctx.shell.SetEnv("PWD", "/");
+		ctx.err << "\e[91mcd: " << ec.message() << "\e[39m\n";
 		return;
 	}
-
-	const auto &path = ctx.args[1];
-
-	if (!fs::exists(path))
-	{
-		ctx.err << "\e[91mpath does not exist\e[39m\n";
-		return;
-	}
-
-	ctx.shell.SetEnv("PWD", path);
+	const auto cwd = fs::current_path(ec);
+	if (!ec)
+		ctx.shell.SetEnv("PWD", cwd.string());
 }
 
 void cat(const Context &ctx)
@@ -103,7 +100,7 @@ void cat(const Context &ctx)
 	}
 
 	std::error_code ec;
-	if (!fs::exists(ctx.GetEnv("PWD") + '/' + ctx.args[1], ec) && !ec)
+	if (!fs::exists(ctx.args[1], ec) && !ec)
 	{
 		ctx.err << "\e[91mcat: file does not exist: " << ctx.args[1] << "\e[39m\n";
 		return;
@@ -257,7 +254,7 @@ void history(const Context &ctx)
 		if (Shell::fsInitialized())
 		{
 			std::error_code ec;
-			if (!fs::remove("/.ndsh_history", ec))
+			if (!fs::remove(std::string{FilesystemRoot()} + ".ndsh_history", ec))
 				ctx.err << "\e[91mhistory: failed to remove '.ndsh_history': " << ec.message() << "\e[39m\n";
 		}
 		return;
@@ -320,7 +317,11 @@ const Map MAP{
 	{"pwd", pwd},
 	{"env", env},
 	{"rename", rename},
-	{"clear", [](auto &ctx) { ctx.out << "\e[2J"; }},
+	{"clear",
+	 [](auto &ctx)
+	 {
+		 ctx.out << "\e[2J";
+	 }},
 	{"unset", unset},
 	{"history", history},
 #ifndef __BLOCKSDS__

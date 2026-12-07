@@ -4,6 +4,7 @@
 #include "Consoles.hpp"
 #include "Lexer.hpp"
 #include "Parser.hpp"
+#include "Storage.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -29,9 +30,12 @@ Shell::Shell(const int console)
 	prompt.setOutputStream(ostr);
 	if (!fsInitialized())
 		return;
-	prompt.setLineHistoryFromFile(".ndsh_history");
-	if (fs::exists(".ndshrc"))
-		SourceFile(".ndshrc");
+	std::error_code ec;
+	env.emplace("PWD", fs::current_path(ec).string());
+	const std::string root{FilesystemRoot()};
+	prompt.setLineHistoryFromFile(root + ".ndsh_history");
+	if (fs::exists(root + ".ndshrc", ec))
+		SourceFile(root + ".ndshrc");
 }
 
 Shell::~Shell()
@@ -42,7 +46,7 @@ Shell::~Shell()
 
 	// save everything afterwards; opening files in append mode corrupts them.
 	// may just be a limitation of dkp's libfat
-	std::ofstream historyFile{".ndsh_history"};
+	std::ofstream historyFile{std::string{FilesystemRoot()} + ".ndsh_history"};
 	for (const auto &line : prompt.getLineHistory())
 		historyFile << line << '\n';
 }
@@ -264,10 +268,10 @@ void Shell::StartPrompt()
 	{
 #ifdef NDSH_THREADING
 		threadYield();
-#ifdef NDSH_MULTICONSOLE
+	#ifdef NDSH_MULTICONSOLE
 		if (!Consoles::IsFocused(console))
 			continue;
-#endif
+	#endif
 #else
 		swiWaitForVBlank();
 #endif
