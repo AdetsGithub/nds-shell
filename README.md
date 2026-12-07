@@ -36,6 +36,24 @@ Although it may seem like it, the scope of this project is *not* to be an operat
 - [libssh2 1.11.1 (my fork with CMake changes)](https://github.com/trustytrojan/libssh2/tree/1.11.1-nds)
 - [libtelnet (my fork with CMake changes)](https://github.com/trustytrojan/libtelnet/tree/cmake-changes)
 
+## DSi fork
+
+The `feat/dsi-support` branch evaluates the DSi's native SD slot and WPA2 Wi-Fi
+with BlocksDS. It adds a native-SD-only preset, explicit `sd:/` selection,
+working-directory fixes, and manual Wi-Fi connection after startup. It keeps
+upstream's dependency versions and its single-console BlocksDS limitations.
+Physical SD and radio compatibility is still being tested.
+
+```sh
+./scripts/container.sh scripts/check.sh
+./scripts/container.sh scripts/build.sh blocksds-dsi
+```
+
+The ROM is `dist/blocksds-dsi/nds-shell.nds`; checksums and build provenance sit
+beside it. Launch it in DSi mode, press START, then use `wifi connect <ssid>` or
+`wifi auto`. This preset deliberately does not access flashcart DLDI storage.
+See [the DSi evaluation and console test procedure](docs/DSI_TESTING.md).
+
 ## Building
 This project supports both **devkitPro** and **BlocksDS** toolchains. Currently when building with BlocksDS multi-console/-threading functionality will not work due to the lack of a POSIX Threads API implementation and due to a different code architecture for file-related system-calls.
 

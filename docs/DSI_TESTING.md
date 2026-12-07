@@ -23,11 +23,17 @@ filesystem access, without explicitly selecting `sd:/`. Startup also uses
 blocking `WFC_CONNECT` before issuing a second autoconnect request. These are
 code-review findings, not results from a physical console.
 
-## Results
+## Results (2026-12-07)
 
 | Check | Result |
 | --- | --- |
 | Unmodified upstream BlocksDS build | Failed: WolfSSL `-Werror=stringop-truncation` with GCC 16.2 |
+| Native storage policy and file command tests | Passed on host and in container, ASan/UBSan |
+| Baseline runtime with build-only warning fix | Built successfully |
+| DSi-specific full-feature build | Built successfully |
+| DeSmuME baseline smoke test | Console/keyboard displayed; still at Wi-Fi initialization after 10 seconds, including START |
+| Laptop hotspot and HTTP fixture | Active; laptop request returned expected bytes |
+| SD deployment | Both ROMs copied, read-back SHA-256 verified, card unmounted |
 | Physical native SD read/write | Pending console test |
 | Physical WPA2 association and DHCP | Pending console test |
 | Physical traffic to laptop | Pending console test |
@@ -94,3 +100,30 @@ The exact unmodified build log is `.cache/upstream-build.log`.
 
 Record the first failing stage verbatim. A successful directory listing proves
 read access; it does not prove writes, persistence, association, DHCP or traffic.
+
+## Prepared console artifacts
+
+| Card path | Source revision | SHA-256 |
+| --- | --- | --- |
+| `NDS/nds-shell-baseline.nds` | `2b86433d0550f43285fb26a6e2f95ddbba8642a3` | `cb96c02432d6b36f766b3144e719126e2e40c25cb495ca1ced73d1f5d5986233` |
+| `NDS/nds-shell-dsi.nds` | `9f4b0f380d3f641717d6643ee1356d0b2cd6df33` | `169821d52c869c93c62a1854e33cbea37ac3824e9f57f1344950161aef6e1de3` |
+
+Both include curl, WolfSSL, Lua, SSH and telnet. BlocksDS threading and multiple
+consoles remain disabled as upstream requires. The DSi build uses the SDK's
+DSi linker specifications. Its packaged ARM7 core matches the DSWiFi-enabled
+core already used by DSiSSH.
+
+The native storage tests simulate the loader-selected `fat:` failure with a
+successful `sd:` mount, missing native storage, a non-directory mount target,
+and a failed directory change. The command tests run the real `cd` and `cat`
+implementations against temporary host files, including stale `PWD` and invalid
+`cd` targets. The same command regression test rejects upstream's original `cd`
+implementation. None of these host tests claim to exercise the console radio.
+
+Emulator screenshots are retained locally as `local/baseline-startup.png` and
+`local/baseline-start.png`. The DeSmuME run used DS mode with no native SD card;
+its startup wait is not a result for a physical DSi.
+
+Native checks can be rerun with `./scripts/container.sh scripts/check.sh`.
+Local deployment metadata is in `local/deployments/`; generated ROMs, screenshots
+and logs are intentionally excluded from Git.
