@@ -12,7 +12,8 @@ cmake --build "build/$preset" -j"${BUILD_JOBS:-4}"
 out="dist/$preset"
 mkdir -p "$out"
 cp "build/$preset/nds-shell.nds" "$out/nds-shell.nds"
-(cd "$out" && sha256sum nds-shell.nds > SHA256SUMS)
+cp "build/$preset/nds-shell.elf" "$out/nds-shell.elf"
+(cd "$out" && sha256sum nds-shell.nds nds-shell.elf > SHA256SUMS)
 printf '%s\n' "$revision" > "$out/source-commit.txt"
 if [ "$(git rev-parse HEAD)" != "$revision" ]; then
     echo "Source revision changed during build; rebuild before deploying." >&2; exit 1

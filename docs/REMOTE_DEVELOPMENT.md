@@ -95,6 +95,13 @@ timeouts. `scripts/dsidev job ID` distinguishes queued, sent and completed work.
 Do not blindly retry an unacknowledged operation: it may already have executed.
 Only one mutating CLI transaction may run at a time using the same host state.
 
+Build output also retains `nds-shell.elf` beside the ROM, with both files in
+`SHA256SUMS`. Keep that ELF with the revision when diagnosing a physical crash:
+register addresses must be resolved against the exact binary that ran. A later
+build replaces this output directory, so archive it before rebuilding if a
+console test is still pending. The ELF is a laptop debugging artifact and is
+not transferred to the SD card by deployment.
+
 Screen PNGs reconstruct these applications' bitmap/text backgrounds. They omit
 sprites, 3D, blending and affine transforms; they are not LCD photographs. The
 normal nds-shell and DSiSSH layouts use the supported backgrounds. Inspect the
