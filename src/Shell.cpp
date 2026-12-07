@@ -55,11 +55,6 @@ public:
 	}
 };
 
-std::ostream &operator<<(std::ostream &ostr, const Token &t)
-{
-	return ostr << (char)t.type << '(' << t.value << ')';
-}
-
 Shell::Shell(const int console)
 	: ostr{
 #ifdef NDSH_MULTICONSOLE
@@ -148,13 +143,7 @@ void Shell::ProcessLine(std::string_view line)
 		return;
 
 	if (env.contains("DEBUG"))
-	{ // debug tokens
-		ostr << "\e[90mtokens: ";
-		auto itr = tokens.cbegin();
-		for (; itr < tokens.cend() - 1; ++itr)
-			ostr << *itr << ' ';
-		ostr << *itr << "\n\e[39m";
-	}
+		ostr << "shell: " << tokens.size() << " tokens\n";
 
 	std::vector<std::string> args;
 	std::vector<IoRedirect> redirects;
@@ -163,32 +152,13 @@ void Shell::ProcessLine(std::string_view line)
 	if (!ParseTokens(tokens, redirects, envAssigns, args))
 		return;
 
-	if (args.empty() && envAssigns.empty())
-	{
-		ostr << "\e[91mshell: no args or env assigns\e[39m\n";
+	if (args.empty() && envAssigns.empty() && redirects.empty())
 		return;
-	}
-
-	// Handle environment assignments.
-
-	if (args.empty())
-	{ // Standalone assignments - apply to shell env and return
-		env.insert(envAssigns.cbegin(), envAssigns.cend());
-		return;
-	}
-
-	if (env.contains("DEBUG"))
-	{ // debug args
-		ostr << "\e[90margs: ";
-		auto itr = args.cbegin();
-		for (; itr < args.cend() - 1; ++itr)
-			ostr << '\'' << *itr << "' ";
-		ostr << '\'' << *itr << "'\n\e[39m";
-	}
 
 	// Command with env assignments. Copy shell env then assign to it.
 	Env commandEnv{env};
-	commandEnv.insert(envAssigns.cbegin(), envAssigns.cend());
+	for (const auto &[key, value] : envAssigns)
+		commandEnv.insert_or_assign(key, value);
 
 	// Fail before command execution if any requested stream could not be opened.
 	ScopedStreams streams(*this);
@@ -196,7 +166,19 @@ void Shell::ProcessLine(std::string_view line)
 		if (!streams.Redirect(redirect))
 			return;
 
+	if (args.empty())
+	{
+		for (const auto &[key, value] : envAssigns)
+			env.insert_or_assign(key, value);
+		return;
+	}
+
 	const auto &command = args[0];
+	if (command.empty())
+	{
+		*err << "shell: empty command name\n";
+		return;
+	}
 
 	std::error_code lookup_error;
 	const std::string withExtension = command + ".ndsh";

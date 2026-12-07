@@ -160,3 +160,9 @@ are separate from DS indexes and follow the same current-filename ordering.
 following symlinks. It defaults to the current directory and includes the root
 itself. Walks are bounded; errors explicitly identify incomplete output. For
 example: `find sd:/Workbench -type f > sd:/DSiDev/work/results/workbench-files.txt`.
+
+Command words retain literal `=` characters and empty quoted arguments.
+Assignments before a command supply that command's environment; standalone
+assignments update the shell, with later values taking precedence. Quoted or
+expanded numeric words remain arguments rather than redirection descriptors.
+`DEBUG` reports token counts without printing command/argument contents.

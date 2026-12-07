@@ -13,13 +13,13 @@ struct Parsed
 	std::vector<IoRedirect> redirects;
 	std::vector<EnvAssign> env;
 	std::vector<std::string> args;
-	bool parse(std::string_view line)
+	bool parse(std::string_view line, const Env &environment = {})
 	{
 		tokens.clear();
 		redirects.clear();
 		env.clear();
 		args.clear();
-		return LexLine(tokens, line, {}) && ParseTokens(tokens, redirects, env, args);
+		return LexLine(tokens, line, environment) && ParseTokens(tokens, redirects, env, args);
 	}
 };
 
@@ -47,6 +47,28 @@ int main()
 	assert(parsed.parse("echo 2 > sd:/output.txt"));
 	assert((parsed.args == std::vector<std::string>{"echo", "2"}));
 
+	assert(parsed.parse("capture $'' $\"\""));
+	assert((parsed.args == std::vector<std::string>{"capture", "", ""}));
+	assert(parsed.parse("capture key=value '' \"\" http://host/?x=a=b"));
+	assert((parsed.args == std::vector<std::string>{"capture", "key=value", "", "", "http://host/?x=a=b"}));
+	assert(parsed.parse("ROLE=one ROLE=two EMPTY= capture"));
+	assert(parsed.env.size() == 3 && parsed.env[2].second.empty());
+	assert(parsed.parse("\"ROLE\"=value"));
+	assert(parsed.env.empty() && parsed.args == std::vector<std::string>{"ROLE=value"});
+	assert(parsed.parse("capture \"2\">file"));
+	assert((parsed.args == std::vector<std::string>{"capture", "2"}));
+	assert(parsed.redirects[0].fd == 1);
+	assert(parsed.parse("capture $FD>file", {{"FD", "2"}}));
+	assert((parsed.args == std::vector<std::string>{"capture", "2"}) && parsed.redirects[0].fd == 1);
+	assert(parsed.parse("$KEY=value", {{"KEY", "ROLE"}}));
+	assert(parsed.env.empty() && parsed.args == std::vector<std::string>{"ROLE=value"});
+	assert(parsed.parse("capture name=2>file=a.txt"));
+	assert((parsed.args == std::vector<std::string>{"capture", "name=2"}));
+	assert(parsed.redirects[0].fd == 1 && parsed.redirects[0].filename == "file=a.txt");
+	assert(parsed.parse("capture >2>file"));
+	assert(parsed.redirects.size() == 2 && parsed.redirects[0].fd == 1 && parsed.redirects[1].fd == 1);
+	assert(parsed.redirects[0].filename == "2");
+
 	char pattern[] = "/tmp/ndsh-parser-XXXXXX";
 	const auto temporary = mkdtemp(pattern);
 	assert(temporary);
@@ -65,7 +87,14 @@ int main()
 	std::ostringstream errors;
 	auto *old = std::cerr.rdbuf(errors.rdbuf());
 	for (const auto *line :
-		 {"echo >", "echo >   ", "echo > >file", "cat <", "cat < <file", "echo 999999999999999999999>file"})
+		 {"echo >\"\"",
+		  "echo >",
+		  "echo >   ",
+		  "echo > >file",
+		  "cat <",
+		  "cat < <file",
+		  "echo 999999999999999999999>file"})
 		assert(!parsed.parse(line));
+	assert(!parsed.parse(std::string("capture x\0y", 11)));
 	std::cerr.rdbuf(old);
 }

@@ -356,3 +356,20 @@ contract and prior entry/depth budgets. Its root now rejects symlinks as well.
 The native suite covers cycles, root links/files, empty directories, depth/entry
 limits, early visitor cancellation and CLI filtering. The fixed `find` hardware
 fixture writes `results/find.txt` and checks the known boot and GBA paths.
+
+## Command-word integrity
+
+The parser now joins adjacent word fragments while preserving literal equals
+signs, empty quoted values and redirection filenames containing `=`. Lexer
+metadata distinguishes unquoted literal text from quoted/escaped/expanded text:
+only a whole plain numeric word can supply a descriptor, and only a plain valid
+identifier can introduce an environment assignment. Quoted assignment-looking
+words remain arguments. NUL-containing arguments are rejected before file opens.
+
+Prefix assignments override the command's copied environment without persisting;
+standalone assignments update the shell, and later values win. Redirect-only
+commands open/close their streams, and failed redirects do not apply assignments.
+An empty command name cannot accidentally load a `.ndsh` file. Debug diagnostics
+retain token counts but no command/argument values. Native parser/real-shell
+regressions cover these cases, including literal URL queries and quoted numbers.
+This remains a small shell grammar rather than full Bash compatibility.

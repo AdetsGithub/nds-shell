@@ -1,78 +1,105 @@
 #include "Parser.hpp"
-
-#include <algorithm>
 #include <charconv>
 #include <filesystem>
 #include <iostream>
 
 namespace
 {
-
 bool IsRedirect(Token::Type type)
 {
 	return type == Token::Type::INPUT_REDIRECT || type == Token::Type::OUTPUT_REDIRECT;
 }
-
-bool IsDescriptor(const Token &token)
+bool IsWord(Token::Type type)
 {
-	return token.type == Token::Type::STRING && !token.value.empty() &&
-		   std::ranges::all_of(token.value, [](unsigned char c) { return c >= '0' && c <= '9'; });
+	return type == Token::Type::STRING || type == Token::Type::EQUALS;
 }
-
-TokenIterator RedirectFilename(TokenIterator op, TokenIterator end)
+struct Word
 {
+	std::string value;
+	TokenIterator end;
+	size_t equals = std::string::npos;
+	bool plain = true, plain_name = true;
+};
+Word ReadWord(TokenIterator begin, TokenIterator end)
+{
+	Word word{{}, begin};
+	for (; word.end != end && IsWord(word.end->type); ++word.end)
+	{
+		const auto &token = *word.end;
+		if (token.type == Token::Type::EQUALS)
+		{
+			if (word.equals == std::string::npos)
+				word.equals = word.value.size();
+			word.value += '=';
+		}
+		else
+		{
+			word.value += token.value;
+			word.plain = word.plain && token.plain;
+			if (word.equals == std::string::npos)
+				word.plain_name = word.plain_name && token.plain;
+		}
+	}
+	return word;
+}
+bool Identifier(std::string_view name)
+{
+	auto letter = [](char c)
+	{
+		return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
+	};
+	if (name.empty() || !letter(name.front()))
+		return false;
+	for (char c : name)
+		if (!letter(c) && !(c >= '0' && c <= '9'))
+			return false;
+	return true;
+}
+bool Descriptor(const Word &word)
+{
+	if (!word.plain || word.value.empty())
+		return false;
+	for (char c : word.value)
+		if (c < '0' || c > '9')
+			return false;
+	return true;
+}
+bool ParseRedirect(TokenIterator &op, TokenIterator end, int descriptor, std::vector<IoRedirect> &redirects)
+{
+	const bool input = op->type == Token::Type::INPUT_REDIRECT;
 	auto filename = op + 1;
 	while (filename != end && filename->type == Token::Type::WHITESPACE)
 		++filename;
-	return filename;
-}
-
-bool ParseRedirect(TokenIterator &itr, IoRedirect &ior, TokenIterator begin, TokenIterator end)
-{
-	const bool input = itr->type == Token::Type::INPUT_REDIRECT;
-	const char op = input ? '<' : '>';
-	const auto filename = RedirectFilename(itr, end);
-	if (filename == end || filename->type != Token::Type::STRING)
+	if (filename == end || !IsWord(filename->type))
 	{
-		std::cerr << "\e[91mshell: filename expected after `" << op << "`\e[39m\n";
+		std::cerr << "shell: filename expected after redirection\n";
 		return false;
 	}
-
-	int fd = input ? 0 : 1;
-	// Only an immediately adjacent numeric token is a descriptor. A command
-	// word next to the operator (echo>file) remains a command argument.
-	if (itr != begin && IsDescriptor(*(itr - 1)))
+	const auto word = ReadWord(filename, end);
+	if (word.value.empty())
 	{
-		const auto &value = (itr - 1)->value;
-		const auto result = std::from_chars(value.data(), value.data() + value.size(), fd);
-		if (result.ec != std::errc{})
-		{
-			std::cerr << "\e[91mshell: invalid file descriptor\e[39m\n";
-			return false;
-		}
+		std::cerr << "shell: empty redirection filename\n";
+		return false;
 	}
-
+	const int fd = descriptor < 0 ? (input ? 0 : 1) : descriptor;
 	if ((input && fd != 0) || (!input && fd != 1 && fd != 2))
 	{
-		std::cerr << "\e[91mshell: unsupported redirection descriptor\e[39m\n";
+		std::cerr << "shell: unsupported redirection descriptor\n";
 		return false;
 	}
-
 	if (input)
 	{
 		std::error_code ec;
-		if (!std::filesystem::exists(filename->value, ec))
+		if (!std::filesystem::exists(word.value, ec))
 		{
-			std::cerr << "\e[91mshell: file `" << filename->value << "` does not exist\e[39m\n";
+			std::cerr << "shell: input file is unavailable\n";
 			return false;
 		}
 	}
-
-	ior = {fd, input ? IoRedirect::Direction::IN : IoRedirect::Direction::OUT, filename->value};
-	itr = filename;
+	redirects.push_back({fd, input ? IoRedirect::Direction::IN : IoRedirect::Direction::OUT, word.value});
+	op = word.end;
 	return true;
 }
-
 } // namespace
 
 bool ParseTokens(
@@ -81,83 +108,61 @@ bool ParseTokens(
 	std::vector<EnvAssign> &envAssigns,
 	std::vector<std::string> &args)
 {
-	const auto tokensBegin{tokens.cbegin()}, tokensEnd{tokens.cend()};
-	bool firstArgPlaced{};
-
-	// Control operators need an execution graph. Never silently merge commands.
+	for (const auto &token : tokens)
+		if (token.value.find('\0') != std::string::npos)
+		{
+			std::cerr << "shell: NUL is not allowed in command arguments\n";
+			return false;
+		}
+	// No command graph is executed until chaining/pipeline semantics exist.
 	for (const auto &token : tokens)
 		if (token.type == Token::Type::PIPE || token.type == Token::Type::OR || token.type == Token::Type::AND ||
 			token.type == Token::Type::SEMICOLON || token.type == Token::Type::AMPERSAND)
 		{
-			std::cerr << "\e[91mshell: command chaining and pipelines are not supported yet\e[39m\n";
+			std::cerr << "shell: command chaining and pipelines are not supported yet\n";
 			return false;
 		}
-
-	// First pass: collect all redirections
-	for (auto itr = tokensBegin; itr < tokensEnd; ++itr)
+	bool first = false;
+	const auto end = tokens.end();
+	for (auto it = tokens.begin(); it != end;)
 	{
-		if (itr->type == Token::Type::INPUT_REDIRECT)
+		if (it->type == Token::Type::WHITESPACE)
 		{
-			IoRedirect ior;
-			if (!ParseRedirect(itr, ior, tokensBegin, tokensEnd))
+			++it;
+			continue;
+		}
+		if (IsRedirect(it->type))
+		{
+			if (!ParseRedirect(it, end, -1, redirects))
 				return false;
-			redirects.push_back(ior);
+			continue;
 		}
-		else if (itr->type == Token::Type::OUTPUT_REDIRECT)
+		const auto word = ReadWord(it, end);
+		if (word.end == it)
+			return false;
+		if (word.end != end && IsRedirect(word.end->type) && Descriptor(word))
 		{
-			IoRedirect ior;
-			if (!ParseRedirect(itr, ior, tokensBegin, tokensEnd))
+			int fd;
+			const auto parsed = std::from_chars(word.value.data(), word.value.data() + word.value.size(), fd);
+			if (parsed.ec != std::errc{})
+			{
+				std::cerr << "shell: invalid file descriptor\n";
 				return false;
-			redirects.push_back(ior);
+			}
+			it = word.end;
+			if (!ParseRedirect(it, end, fd, redirects))
+				return false;
+			continue;
 		}
-	}
-
-	// Second pass: collect env assignments and command arguments
-	for (auto itr = tokensBegin; itr < tokensEnd; ++itr)
-	{
-		switch (itr->type)
+		if (!first && word.plain_name && word.equals != std::string::npos &&
+			Identifier(std::string_view(word.value).substr(0, word.equals)))
+			envAssigns.emplace_back(word.value.substr(0, word.equals), word.value.substr(word.equals + 1));
+		else
 		{
-		case Token::Type::STRING:
-			// Descriptor tokens belong to the adjacent redirect, not argv.
-			if (IsDescriptor(*itr) && itr + 1 != tokensEnd && IsRedirect((itr + 1)->type))
-				break;
-			// Check if this is an env assignment (KEY=VALUE before first
-			// argument)
-			// clang-format off
-			if (!firstArgPlaced &&
-				(itr + 1) < tokensEnd &&
-				(itr + 1)->type == Token::Type::EQUALS &&
-				(itr + 2) < tokensEnd &&
-				(itr + 2)->type == Token::Type::STRING)
-			// clang-format on
-			{
-				envAssigns.emplace_back(itr->value, (itr + 2)->value);
-				itr += 2; // Skip past the = and value
-			}
-			else
-			{
-				args.emplace_back(itr->value);
-				firstArgPlaced = true;
-			}
-			break;
-
-		case Token::Type::INPUT_REDIRECT:
-		case Token::Type::OUTPUT_REDIRECT:
-			// Skip optional whitespace and the filename, as in the first pass.
-			itr = RedirectFilename(itr, tokensEnd);
-			break;
-
-		case Token::Type::WHITESPACE:
-		case Token::Type::PIPE:
-		case Token::Type::OR:
-		case Token::Type::AND:
-		case Token::Type::SEMICOLON:
-		case Token::Type::AMPERSAND:
-		case Token::Type::EQUALS:
-			// Ignore these for now
-			break;
+			args.push_back(word.value);
+			first = true;
 		}
+		it = word.end;
 	}
-
 	return true;
 }

@@ -77,6 +77,12 @@ int main()
 			assert(calls == before);
 			assert(Read("untouched.txt") == "keep me\n");
 		}
+		shell.ProcessLine("> created-only.txt");
+		assert(fs::exists("created-only.txt") && fs::file_size("created-only.txt") == 0);
+		std::ofstream(".ndsh") << "capture\n";
+		const auto before_empty = calls;
+		shell.ProcessLine("\"\"");
+		assert(calls == before_empty);
 		std::ofstream("batch.ndsh") << "capture\ncapture\n";
 		shell.ProcessLine("batch > batch-output.txt 2> batch-errors.txt");
 		assert(Read("batch-output.txt") == "output\noutput\n");

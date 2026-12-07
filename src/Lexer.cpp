@@ -190,17 +190,22 @@ bool LexLine(std::vector<Token> &tokens, const std::string_view &line, const Env
 
 	const auto lineEnd = line.cend();
 	std::string currentToken;
+	bool explicit_word = false, plain = true;
 
 	const auto pushAndClear = [&]
 	{
-		tokens.emplace_back(Token::Type::STRING, currentToken);
+		tokens.emplace_back(Token::Type::STRING, currentToken, plain);
 		currentToken.clear();
+		explicit_word = false;
+		plain = true;
 	};
 
 	const auto pushAndClearIfNotEmpty = [&]
 	{
-		if (!currentToken.empty())
+		if (explicit_word || !currentToken.empty())
 			pushAndClear();
+		else
+			plain = true;
 	};
 
 	for (auto itr = line.cbegin(); itr < lineEnd; ++itr)
@@ -216,16 +221,22 @@ bool LexLine(std::vector<Token> &tokens, const std::string_view &line, const Env
 		switch (*itr)
 		{
 		case '\\':
+			explicit_word = true;
+			plain = false;
 			if (!EscapeInUnquotedString(itr, lineEnd, currentToken))
 				return false;
 			break;
 
 		case '\'':
+			explicit_word = true;
+			plain = false;
 			if (!LexSingleQuoteString(itr, lineEnd, currentToken))
 				return false;
 			break;
 
 		case '"':
+			explicit_word = true;
+			plain = false;
 			if (!LexDoubleQuoteString(itr, lineEnd, currentToken, env))
 				return false;
 			break;
@@ -237,9 +248,11 @@ bool LexLine(std::vector<Token> &tokens, const std::string_view &line, const Env
 
 		case '$':
 		{
+			plain = false;
 			const auto next = itr + 1 == lineEnd ? '\0' : *(itr + 1);
 			if (next == '\'')
 			{
+				explicit_word = true;
 				if (!LexDollarSignSingleQuoteString(++itr, lineEnd, currentToken))
 					return false;
 			}
@@ -247,6 +260,7 @@ bool LexLine(std::vector<Token> &tokens, const std::string_view &line, const Env
 			// noticed this when playing around with ba(sh):
 			// $"" strings are treated the same as "", so just consume the `$`.
 			{
+				explicit_word = true;
 				if (!LexDoubleQuoteString(++itr, lineEnd, currentToken, env))
 					return false;
 			}
@@ -297,8 +311,7 @@ bool LexLine(std::vector<Token> &tokens, const std::string_view &line, const Env
 		}
 	}
 
-	if (!currentToken.empty())
-		tokens.emplace_back(Token::Type::STRING, currentToken);
+	pushAndClearIfNotEmpty();
 
 	return true;
 }

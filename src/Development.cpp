@@ -91,6 +91,14 @@ static int test(const char *name, char *result, size_t capacity)
 		if (!LexLine(tokens, "play --plan @4", {}) || !ParseTokens(tokens, redirects, assignments, arguments) ||
 			arguments != std::vector<std::string>{"play", "--plan", "@4"})
 			return EIO;
+		redirects.clear();
+		assignments.clear();
+		arguments.clear();
+		if (!LexLine(tokens, "capture state=open '' \"2\">file", {}) ||
+			!ParseTokens(tokens, redirects, assignments, arguments) ||
+			arguments != std::vector<std::string>{"capture", "state=open", "", "2"} || redirects.size() != 1 ||
+			redirects[0].fd != 1)
+			return EIO;
 		for (const char *invalid : {"echo a | echo b", "echo a && echo b", "echo 9>file"})
 		{
 			redirects.clear();

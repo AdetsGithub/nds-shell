@@ -24,6 +24,8 @@ struct Token
 
 	const Type type;
 	const std::string value;
+	// True only for text typed without quoting, escaping or expansion.
+	const bool plain = true;
 };
 
 bool LexLine(std::vector<Token> &tokens, const std::string_view &line, const Env &env);
