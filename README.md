@@ -82,3 +82,12 @@ This project supports both **devkitPro** and **BlocksDS** toolchains. Currently 
 - For JSON support, I recommend [rxi/json.lua](https://github.com/rxi/json.lua). It's extremely lightweight.
 - Remember that the `lua` command runs under a shell's thread. In your scripts **when performing work in a loop, you should call `libnds.threadYield()` to yield the current thread so others can run**.
   - The [Lua standard library for coroutines](https://www.lua.org/manual/5.4/manual.html#6.2) is available for use, however **Lua coroutines are NOT the same as system-level threads.** They all exist inside the Lua interpreter itself with no connection to the system thread running the `lua` command running your script.
+
+## Unattended development
+
+Separate `blocksds-dsi-dev` and `blocksds-dsi-launcher` presets provide authenticated
+Wi-Fi file deployment, ROM launching and controlled test feedback. After the
+initial installation, `scripts/remote-deploy.sh nds-shell` or
+`scripts/remote-deploy.sh DSiSSH` builds, deploys and collects instrumented results.
+See [setup, commands and recovery](docs/REMOTE_DEVELOPMENT.md). Development
+editions include a GPL ROM loader; normal builds retain their existing behavior.
