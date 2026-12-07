@@ -215,3 +215,10 @@ passes the correction. FatFs-style rename tests also cover replacing an existing
 session counter/file and recovering interrupted activation. Those tests and the
 ten Python cases pass; both corrected development ROMs cross-build. Physical
 connection and ROM handoff remain to be tested with this correction.
+
+Physical retest of launcher `58bc49b`: the user confirmed “waiting for laptop”
+and START opens a shell. The host received authenticated messages identifying
+that exact full revision, and the hotspot reported the console authenticated
+and associated. Remote ping, a 12,288-byte binary transfer/read-back, replacement
+of the existing SD file, replacement read-back, deletion and an empty directory
+listing all succeeded. Application handoff tests are the next acceptance stage.
