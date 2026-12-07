@@ -87,16 +87,16 @@ static std::span<WlanBssDesc> ScanAPs(const Commands::Context &ctx)
 
 	while (pmMainLoop() && !(aplist = wfcGetScanBssList(&count)))
 	{
-#ifdef NDSH_THREADING
+	#ifdef NDSH_THREADING
 		threadYield();
-#ifdef NDSH_MULTICONSOLE
+		#ifdef NDSH_MULTICONSOLE
 		if (!ctx.shell.IsFocused())
 			continue;
-#endif
-#else
+		#endif
+	#else
 		swiWaitForVBlank();
 		scanKeys();
-#endif
+	#endif
 
 		if (keysDown() & KEY_START)
 		{
@@ -120,16 +120,16 @@ int GetHiddenSSID(const Commands::Context &ctx, WlanBssDesc &ap)
 	bool ok;
 	do
 	{
-#ifdef NDSH_THREADING
+	#ifdef NDSH_THREADING
 		threadYield();
-#ifdef NDSH_MULTICONSOLE
+		#ifdef NDSH_MULTICONSOLE
 		if (!ctx.shell.IsFocused())
 			continue;
-#endif
-#else
+		#endif
+	#else
 		swiWaitForVBlank();
 		scanKeys();
-#endif
+	#endif
 
 		if (keysDown() & KEY_START)
 			// user canceled
@@ -175,16 +175,16 @@ int GetPassword(const Commands::Context &ctx, WlanBssDesc &ap)
 	bool ok;
 	do
 	{
-#ifdef NDSH_THREADING
+	#ifdef NDSH_THREADING
 		threadYield();
-#ifdef NDSH_MULTICONSOLE
+		#ifdef NDSH_MULTICONSOLE
 		if (!ctx.shell.IsFocused())
 			continue;
-#endif
-#else
+		#endif
+	#else
 		swiWaitForVBlank();
 		scanKeys();
-#endif
+	#endif
 
 		if (keysDown() & KEY_START)
 			// user canceled
@@ -263,24 +263,26 @@ static int rssiToSignalStrength(s16 rssi)
 static std::vector<Wifi_AccessPoint> ScanAPs(const Commands::Context &ctx)
 {
 	ctx.out << "Scanning APs... Press START to cancel\n";
+	// Scanning leaves the current AP. Reset the ARM9 association/DHCP state
+	// too, rather than leaving Wifi_AssocStatus() at a stale CONNECT_DONE.
+	Wifi_DisconnectAP();
 	Wifi_ScanModeFilter(WSCAN_LIST_AP_ALL);
 
-	int prevCount = -1;
-	int stableFrames = 0;
+	// A stable AP count does not mean that every channel has been scanned.
+	// Allow radio startup and a full sweep before using the results.
 	int frames = 0;
-
-	while (pmMainLoop())
+	while (pmMainLoop() && frames < 360)
 	{
-#ifdef NDSH_THREADING
+	#ifdef NDSH_THREADING
 		threadYield();
-#ifdef NDSH_MULTICONSOLE
+		#ifdef NDSH_MULTICONSOLE
 		if (!ctx.shell.IsFocused())
 			continue;
-#endif
-#else
+		#endif
+	#else
 		swiWaitForVBlank();
 		scanKeys();
-#endif
+	#endif
 
 		if (keysDown() & KEY_START)
 		{
@@ -288,20 +290,7 @@ static std::vector<Wifi_AccessPoint> ScanAPs(const Commands::Context &ctx)
 			return {};
 		}
 
-		const int count = Wifi_GetNumAP();
-		if (count == prevCount)
-			stableFrames++;
-		else
-			stableFrames = 0;
-
-		prevCount = count;
 		frames++;
-
-		if (frames >= 60 && stableFrames >= 30)
-			break;
-
-		if (frames >= 240)
-			break;
 	}
 
 	const int count = std::max(0, Wifi_GetNumAP());
@@ -331,16 +320,16 @@ static int GetPassword(const Commands::Context &ctx, const Wifi_AccessPoint &ap,
 	bool ok = false;
 	do
 	{
-#ifdef NDSH_THREADING
+	#ifdef NDSH_THREADING
 		threadYield();
-#ifdef NDSH_MULTICONSOLE
+		#ifdef NDSH_MULTICONSOLE
 		if (!ctx.shell.IsFocused())
 			continue;
-#endif
-#else
+		#endif
+	#else
 		swiWaitForVBlank();
 		scanKeys();
-#endif
+	#endif
 
 		if (keysDown() & KEY_START)
 			return USER_CANCEL;
@@ -373,22 +362,6 @@ static int GetPassword(const Commands::Context &ctx, const Wifi_AccessPoint &ap,
 
 	password = prompt.getInput();
 	return EXIT_SUCCESS;
-}
-
-static bool GetActiveAP(Wifi_AccessPoint &activeAp)
-{
-	const int count = std::max(0, Wifi_GetNumAP());
-	for (int i = 0; i < count; i++)
-	{
-		Wifi_AccessPoint ap{};
-		if (Wifi_GetAPData(i, &ap) == WIFI_RETURN_OK && (ap.flags & WFLAG_APDATA_ACTIVE))
-		{
-			activeAp = ap;
-			return true;
-		}
-	}
-
-	return false;
 }
 
 #endif
@@ -425,7 +398,6 @@ static int WaitForConnection(std::ostream &out)
 
 	return EXIT_SUCCESS;
 }
-
 
 #ifndef __BLOCKSDS__
 int ConnectAP(const Commands::Context &ctx, WlanBssDesc &ap)
@@ -534,9 +506,7 @@ void subcommand_connect(const Commands::Context &ctx)
 	ap = it.base();
 
 	if (!ap)
-	{
 		return;
-	}
 
 	switch (ConnectAP(ctx, *ap))
 	{
@@ -594,6 +564,13 @@ void subcommand_autoconnect(std::ostream &ostr)
 void subcommand_status(const Commands::Context &ctx)
 {
 	const auto status = Wifi_AssocStatus();
+#ifdef __BLOCKSDS__
+	if (status == ASSOCSTATUS_ASSOCIATED && Wifi_GetIP() == 0)
+	{
+		ctx.out << "Associated; no IPv4 address\n";
+		return;
+	}
+#endif
 	ctx.out << GetConnStatusString(status);
 
 	if (status == ASSOCSTATUS_ASSOCIATED)
@@ -603,11 +580,9 @@ void subcommand_status(const Commands::Context &ctx)
 		const auto *ap = wfcGetActiveSlot();
 		if (ap && ap->ssid_len > 0)
 			ctx.out << ": " << std::string_view{ap->ssid, ap->ssid_len};
-#else
-		Wifi_AccessPoint ap{};
-		if (GetActiveAP(ap) && ap.ssid_len > 0)
-			ctx.out << ": " << std::string_view{ap.ssid, ap.ssid_len};
 #endif
+		// BlocksDS exposes scan entries, not the currently associated SSID.
+		// WFLAG_APDATA_ACTIVE means a live scan entry, not a connection.
 	}
 	ctx.out << '\n';
 }
