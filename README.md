@@ -91,3 +91,13 @@ initial installation, `scripts/remote-deploy.sh nds-shell` or
 `scripts/remote-deploy.sh DSiSSH` builds, deploys and collects instrumented results.
 See [setup, commands and recovery](docs/REMOTE_DEVELOPMENT.md). Development
 editions include a GPL ROM loader; normal builds retain their existing behavior.
+
+## DSi workbench tools
+
+`cd`, `pwd`, `ls`, and `cat` navigate the native SD card using ordinary relative
+or `sd:/` paths. `mkdir [-p] <paths...>` creates directories; `cp <source>
+<new-file>` copies a file; `mv <source> <new-path>` (also `rename`) moves it.
+Copy and move refuse an existing destination. `rm <paths...>` removes files or
+empty directories, without recursive deletion.
+
+See [the workbench design and progress](docs/DSI_WORKBENCH.md).

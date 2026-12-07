@@ -1,4 +1,5 @@
 #include "Commands.hpp"
+#include "FilesystemCommands.hpp"
 #include "NetUtils.hpp"
 #include "Shell.hpp"
 #include "Storage.hpp"
@@ -36,113 +37,6 @@ std::string Context::GetEnv(const std::string &key, const std::string &_default)
 	if (const auto itr = env.find(key); itr != env.cend())
 		return itr->second;
 	return _default;
-}
-
-void ls(const Context &ctx)
-{
-	if (!Shell::fsInitialized())
-	{
-		ctx.err << "\e[91mshell: fs not initialized\e[39m\n";
-		return;
-	}
-
-	const auto &path = (ctx.args.size() == 1) ? ctx.GetEnv("PWD") : ctx.args[1];
-
-	if (!fs::exists(path))
-	{
-		ctx.err << "\e[91mpath does not exist\e[39m\n";
-		return;
-	}
-
-	for (const auto &entry : fs::directory_iterator{path})
-	{
-		const auto filename = entry.path().filename().string();
-		if (entry.is_directory())
-			ctx.out << "\e[94m" << filename << "\e[39m ";
-		else
-			ctx.out << filename << ' ';
-		ctx.out << '\n';
-	}
-}
-
-void cd(const Context &ctx)
-{
-	if (!Shell::fsInitialized())
-	{
-		ctx.err << "\e[91mshell: fs not initialized\e[39m\n";
-		return;
-	}
-
-	const std::string path = ctx.args.size() == 1 ? FilesystemRoot() : ctx.args[1];
-	std::error_code ec;
-	fs::current_path(path, ec);
-	if (ec)
-	{
-		ctx.err << "\e[91mcd: " << ec.message() << "\e[39m\n";
-		return;
-	}
-	const auto cwd = fs::current_path(ec);
-	if (!ec)
-		ctx.shell.SetEnv("PWD", cwd.string());
-}
-
-void cat(const Context &ctx)
-{
-	if (!Shell::fsInitialized())
-	{
-		ctx.err << "\e[91mshell: fs not initialized\e[39m\n";
-		return;
-	}
-
-	if (ctx.args.size() < 2)
-	{
-		ctx.err << "args: <filepath>\n";
-		return;
-	}
-
-	std::error_code ec;
-	if (!fs::exists(ctx.args[1], ec) && !ec)
-	{
-		ctx.err << "\e[91mcat: file does not exist: " << ctx.args[1] << "\e[39m\n";
-		return;
-	}
-	else if (ec)
-	{
-		ctx.err << "\e[91mcat: " << ec.message() << "\e[39m\n";
-		return;
-	}
-
-	const std::ifstream file{ctx.args[1]};
-
-	if (!file)
-	{
-		ctx.err << "\e[91mcat: cannot open file: " << ctx.args[1] << "\e[39m\n";
-		return;
-	}
-
-	ctx.out << file.rdbuf();
-}
-
-void rm(const Context &ctx)
-{
-	if (!Shell::fsInitialized())
-	{
-		ctx.err << "\e[91mshell: fs not initialized\e[39m\n";
-		return;
-	}
-
-	if (ctx.args.size() == 1)
-	{
-		ctx.err << "args: <filepaths...>\n";
-		return;
-	}
-
-	for (auto itr = ctx.args.cbegin() + 1; itr < ctx.args.cend(); ++itr)
-	{
-		std::error_code ec;
-		if (!fs::remove(ctx.args[1], ec))
-			ctx.err << "\e[91mrm: failed to remove: '" << ctx.args[1] << "': " << ec.message() << "\e[39m\n";
-	}
 }
 
 void echo(const Context &ctx)
@@ -203,31 +97,6 @@ void source(const Context &ctx)
 	}
 
 	ctx.shell.SourceFile(ctx.args[1]);
-}
-
-void rename(const Context &ctx)
-{
-	if (!Shell::fsInitialized())
-	{
-		ctx.err << "\e[91mshell: fs not initialized\e[39m\n";
-		return;
-	}
-
-	if (ctx.args.size() < 3)
-	{
-		ctx.err << "args: <oldpath> <newpath>\n";
-		return;
-	}
-
-	std::error_code ec;
-	fs::rename(ctx.args[1], ctx.args[2], ec);
-	if (ec)
-		ctx.err << "\e[91mrename: " << ec.message() << "\e[39m\n";
-}
-
-void pwd(const Context &ctx)
-{
-	ctx.out << ctx.GetEnv("PWD") << '\n';
 }
 
 void env(const Context &ctx)
@@ -318,6 +187,9 @@ const Map MAP{
 	{"pwd", pwd},
 	{"env", env},
 	{"rename", rename},
+	{"mv", rename},
+	{"mkdir", mkdir},
+	{"cp", cp},
 	{"clear",
 	 [](auto &ctx)
 	 {

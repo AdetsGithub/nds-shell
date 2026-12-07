@@ -1,6 +1,7 @@
 // Exercise the real command implementations on a host filesystem. Only the
 // console, radio and shell lifetime are stubbed; file operations are real.
 #include "Commands.hpp"
+#include "FilesystemCommands.hpp"
 #include "NetUtils.hpp"
 
 #include <cassert>
@@ -91,6 +92,46 @@ int main()
 	assert(!err.str().empty());
 	assert(fs::current_path() == root / "nested");
 
+	err.str("");
+	args = {"mkdir", "-p", "tools/reports"};
+	Commands::mkdir(ctx);
+	assert(err.str().empty());
+	assert(fs::is_directory("tools/reports"));
+	args = {"cp", "probe.txt", "tools/copy.txt"};
+	Commands::cp(ctx);
+	assert(err.str().empty());
+	std::ifstream copied("tools/copy.txt");
+	std::string line;
+	std::getline(copied, line);
+	assert(line == "native SD probe");
+	copied.close();
+	// Existing destinations must survive accidental duplicate copies.
+	args = {"cp", "probe.txt", "tools/copy.txt"};
+	Commands::cp(ctx);
+	assert(!err.str().empty());
+	err.str("");
+	args = {"rename", "probe.txt", "tools/copy.txt"};
+	Commands::rename(ctx);
+	assert(!err.str().empty());
+	assert(fs::exists("probe.txt"));
+	err.str("");
+	args = {"rename", "tools/copy.txt", "tools/moved.txt"};
+	Commands::rename(ctx);
+	assert(err.str().empty());
+	assert(!fs::exists("tools/copy.txt"));
+	args = {"rm", "tools/moved.txt", "probe.txt"};
+	Commands::rm(ctx);
+	assert(err.str().empty());
+	assert(!fs::exists("tools/moved.txt"));
+	assert(!fs::exists("probe.txt"));
+	out.str("");
+	args = {"ls", "missing"};
+	Commands::ls(ctx);
+	assert(!err.str().empty());
+	err.str("");
+	args = {"pwd"};
+	Commands::pwd(ctx);
+	assert(out.str() == fs::current_path().string() + "\n");
 	fs::current_path(original);
 	fs::remove_all(root);
 }
