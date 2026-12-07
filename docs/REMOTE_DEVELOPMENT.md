@@ -167,3 +167,33 @@ emulators cannot establish native-SD chainloading or radio reconnection.
 Physical acceptance requires the initial console launch, both application
 handoffs, matching running revisions, file read-back, tests, images and a
 host-service restart. Record those results separately when performed.
+
+### Recorded checks: 2026-12-07
+
+- All nds-shell native regression checks passed, including ASan/UBSan file,
+  parser, storage and Wi-Fi mocks. DSiDev core and recovery sanitizer checks plus
+  ten Python cases passed; the actual nonblocking C transport completed binary
+  transfer/read-back, host restart and sustained-failure reconnection tests.
+- DSiSSH's container suite passed terminal, input, storage, key handling and
+  OpenSSH integration checks. Its input emulator preview was run; the history
+  and touch-byte screenshots were inspected. These are ordinary application
+  regression checks, not evidence of native-SD chainloading.
+- Normal nds-shell, both development applications and the dedicated launcher
+  cross-built successfully. Both development application artifacts have empty
+  source-change patches and matching full source revisions.
+- The user service is active on the hotspot; no physical device exchange has
+  been received as of this record. The disposable SSH fixture is running.
+
+The initial card installation was read-back verified and safely unmounted:
+
+| Artifact | Source revision | SHA-256 |
+| --- | --- | --- |
+| `NDS/dsidev-launcher.nds` on card | `f7c554720225241b814b7991e510d42b9389a244` | `dca335b1c70043e0035a93e7dee5e3b2df3b09f23c944c8ee1221597d02c2612` |
+| `dist/blocksds-dsi-dev/nds-shell.nds` | `092d51b9eda769049feaa527feb372cef450b556` | `9fffec52747b4dd0718c043aa4c12ba981d825914bfc9f755469ff27f0020750` |
+| DSiSSH `dist/development/DSiSSH-dev.nds` | `2a0885d60f531eb499bfc14bad51364e56b0ee54` | `c117c8ff187b7948b220adf2130bde47130f455ce79d25a791b6271c49b4e6fd` |
+
+The installed launcher predates the subsequent sustained Wi-Fi-failure retry
+change. It remains the initial recovery launcher; newly deployed applications
+include that retry policy. Physical handoff, reconnection, input/capture results
+and service-restart recovery on the real console remain **unverified** until
+the user launches the installed ROM and the device reports to the host.
