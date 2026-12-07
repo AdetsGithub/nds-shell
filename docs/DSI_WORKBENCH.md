@@ -302,3 +302,29 @@ Native real-shell tests cover failed opens, input/output/stderr routing,
 nested scripts, restoration, unchanged files and resource cleanup. The fixed
 `syntax` device fixture exercises bounded input and operator rejection without
 executing supplied commands or reading personal shell history.
+
+## GBA planning and shell acceptance, 7 December 2026
+
+Build `507f59e` completed a managed wireless deployment and reconnected as a
+fresh session. Its fixed `syntax` fixture passed on the physical DSi, including
+an exact-size unterminated quoted buffer, incomplete escape/quote rejection,
+indexed game arguments and unsupported-control rejection. Both screen captures
+were inspected; terminal text and the lower-screen keyboard rendered correctly.
+Evidence is under ignored `local/workbench/syntax-device-*`.
+
+The physical `gba-plan` fixture successfully read the installed no-DSP runner,
+homebrew bootstrap, Emerald ROM and its existing adjacent save. It produced the
+expected `HOMEBREW_ARG`/bootstrap configuration. SHA-256 comparisons before and
+after planning confirmed the existing save and global bootstrap configuration
+were unchanged. Evidence is `local/workbench/gba-plan-test.json` and
+`gba-plan.ini`. This proves native-SD planning, not actual game boot, gameplay,
+saving, audio, or return behavior.
+
+The native suite completed with ASan/UBSan and 14 Python cases. Focused tests
+also exercised the GBA command's read-only preview and mocked handoff, retaining
+save contents and selecting the homebrew bootstrap. The completion witness is
+`local/workbench-gba-shell-check.status`. The older lexer and older redirected
+execution path were each shown to fail their new regression before the fix.
+
+Actual DS/GBA boot remains pending console feedback; availability for one
+physical check has been requested without blocking independent development.
