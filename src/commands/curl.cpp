@@ -1,5 +1,6 @@
 #include "Commands.hpp"
 #include "CurlMulti.hpp"
+#include "Development.hpp"
 
 #include <curl/curl.h>
 
@@ -48,6 +49,17 @@ void Commands::curl(const Context &ctx)
 		return;
 	}
 
+#ifdef NDSH_DEV_AGENT
+	curl_easy_setopt(easy, CURLOPT_NOPROGRESS, 0L);
+	curl_easy_setopt(
+		easy,
+		CURLOPT_XFERINFOFUNCTION,
+		+[](void *, curl_off_t, curl_off_t, curl_off_t, curl_off_t) -> int
+		{
+			DevelopmentTick();
+			return !ddev_nds_enabled();
+		});
+#endif
 	curl_easy_setopt(easy, CURLOPT_URL, ctx.args[1].c_str());
 
 	// set a timeout so we aren't stuck connecting/reading

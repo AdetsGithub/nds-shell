@@ -1,4 +1,5 @@
 #include "Commands.hpp"
+#include "Development.hpp"
 #include "NetUtils.hpp"
 #include "TcpSocket.hpp"
 #include <libssh2.h>
@@ -107,6 +108,7 @@ void Commands::ssh(const Context &ctx)
 					threadYield();
 #else
 					swiWaitForVBlank();
+					DevelopmentTick();
 #endif
 					int key = keyboardUpdate();
 					if (key > 0)
@@ -188,6 +190,7 @@ void Commands::ssh(const Context &ctx)
 			threadYield();
 #else
 			swiWaitForVBlank();
+			DevelopmentTick();
 #endif
 
 			char buffer[1024];

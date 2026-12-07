@@ -1,5 +1,6 @@
 #include "CliPrompt.hpp"
 #include "Commands.hpp"
+#include "Development.hpp"
 #include "NetUtils.hpp"
 #include "TcpSocket.hpp"
 
@@ -59,6 +60,7 @@ void Commands::tcp(const Context &ctx)
 
 	while (pmMainLoop() && !shouldExit)
 	{
+		DevelopmentTick();
 		switch (const auto bytesRead = sock.recv(buf, sizeof(buf) - 1))
 		{
 		case -1:

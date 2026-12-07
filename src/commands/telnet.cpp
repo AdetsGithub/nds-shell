@@ -1,4 +1,5 @@
 #include "Commands.hpp"
+#include "Development.hpp"
 #include "NetUtils.hpp"
 #include "TcpSocket.hpp"
 
@@ -148,6 +149,7 @@ void Commands::telnet(const Context &ctx)
 		threadYield();
 #else
 		swiWaitForVBlank();
+		DevelopmentTick();
 #endif
 		char buf[200]{};
 		const auto bytesRead = sock.recv(buf, sizeof(buf));

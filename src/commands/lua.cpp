@@ -1,5 +1,6 @@
 #include "CliPrompt.hpp"
 #include "Commands.hpp"
+#include "Development.hpp"
 #include "my_state.hpp"
 
 #include <sol/sol.hpp>
@@ -22,6 +23,18 @@ std::ostream &operator<<(std::ostream &ostr, const sol::object &obj)
 void Commands::lua(const Context &ctx)
 {
 	my_state lua{ctx};
+#ifdef NDSH_DEV_AGENT
+	lua_sethook(
+		lua.lua_state(),
+		+[](lua_State *state, lua_Debug *)
+		{
+			DevelopmentTick();
+			if (!ddev_nds_enabled())
+				luaL_error(state, "development stopped");
+		},
+		LUA_MASKCOUNT,
+		10000);
+#endif
 
 	if (ctx.args.size() > 1)
 	{
