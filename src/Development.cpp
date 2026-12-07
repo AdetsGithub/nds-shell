@@ -17,6 +17,7 @@
 #include "Storage.hpp"
 #include "TextFilter.hpp"
 #include "WorkbenchLayout.hpp"
+#include "WorkbenchRelease.hpp"
 #include "version.h"
 #include <cerrno>
 #include <cstdio>
@@ -49,6 +50,21 @@ static int idle()
 
 static int test(const char *name, char *result, size_t capacity)
 {
+	if (std::strcmp(name, "publish") == 0)
+	{
+#ifdef NDSH_DEV_LAUNCHER
+		return ENOTSUP;
+#else
+		const char *source = ddev_nds_running_path();
+		if (!source || !*source)
+			return ENOTSUP;
+		const int error = PublishWorkbench(FilesystemRoot(), source);
+		if (error)
+			return error;
+		std::snprintf(result, capacity, "{\"published\":true,\"path\":\"sd:/apps/Workbench/Workbench.nds\"}");
+		return 0;
+#endif
+	}
 	if (std::strcmp(name, "copy") == 0)
 	{
 		const char *source = "sd:/DSiDev/work/results/copy-source.bin";

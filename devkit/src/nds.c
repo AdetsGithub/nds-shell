@@ -119,6 +119,7 @@ int ddev_nds_init(const char *application, const char *revision, const DdevHooks
 const char *ddev_nds_startup_stage(void) {
     return net.startup_stage ? net.startup_stage : "not initialized";
 }
+const char *ddev_nds_running_path(void) { return net.running_path; }
 int ddev_nds_enabled(void) { return net.enabled; }
 int ddev_nds_testing(void) { return net.enabled && net.core.testing; }
 void ddev_nds_stop(void) {

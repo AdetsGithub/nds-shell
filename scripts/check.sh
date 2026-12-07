@@ -23,11 +23,13 @@ g++ -std=c++23 -Wall -Wextra -Werror -Wno-unused-parameter \
 printf '%s\n' 'Redirection lexer/parser regression checks passed (ASan/UBSan).'
 
 devkit/tests/check.sh
+gcc -std=gnu11 -Wall -Wextra -Werror -fsanitize=address,undefined \
+    -fno-omit-frame-pointer -g -Idevkit/include -c devkit/src/storage.c -o .cache/tests/publish-storage.o
 
 g++ -std=c++23 -Wall -Wextra -Werror -Wformat=2 -Wno-unused-parameter \
     -fsanitize=address,undefined -fno-omit-frame-pointer -g -DNDSH_DEV_AGENT \
     -Itests/development-stubs -Iinclude -Idevkit/include src/Development.cpp src/FileCopy.cpp src/TextFilter.cpp src/GbaPolicy.cpp src/NetworkProbe.cpp src/HashArt.cpp src/LaunchPolicy.cpp src/GameCatalog.cpp src/BinaryTools.cpp src/WorkbenchLayout.cpp src/FileHash.cpp .cache/tests/shared-crypto.o \
-    src/Lexer.cpp src/Parser.cpp src/Inventory.cpp src/FileTree.cpp tests/development_test.cpp -o .cache/tests/development
+    src/Lexer.cpp src/Parser.cpp src/Inventory.cpp src/FileTree.cpp src/WorkbenchRelease.cpp .cache/tests/publish-storage.o tests/development_test.cpp -o .cache/tests/development
 .cache/tests/development > .cache/tests/development-result.log
 printf '%s\n' 'Development smoke-test formatting and command-idle checks passed (ASan/UBSan).'
 
@@ -126,3 +128,8 @@ g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
     -fno-omit-frame-pointer -g -DNDSH_TEST_IGNORED_EXCL -Iinclude \
     src/FileCopy.cpp tests/file_copy_test.cpp -Wl,--wrap=open -o .cache/tests/file-copy-sdk
 .cache/tests/file-copy-sdk
+g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
+    -fno-omit-frame-pointer -g -Iinclude -Idevkit/include src/WorkbenchRelease.cpp \
+    src/FileCopy.cpp src/FileHash.cpp src/LaunchPolicy.cpp .cache/tests/shared-crypto.o \
+    .cache/tests/publish-storage.o tests/workbench_release_test.cpp -o .cache/tests/workbench-release
+.cache/tests/workbench-release

@@ -28,6 +28,10 @@ extern "C"
 	{
 		return "ready";
 	}
+	const char *ddev_nds_running_path(void)
+	{
+		return "";
+	}
 	void ddev_nds_input(unsigned *, unsigned *, unsigned *, unsigned *)
 	{
 	}
@@ -48,6 +52,7 @@ int main()
 	DevelopmentInit();
 	char result[256]{};
 	assert(registered.test);
+	assert(registered.test("publish", result, sizeof result) == ENOTSUP);
 	assert(registered.test("smoke", result, sizeof result) == 0);
 	assert(std::strcmp(result, "{\"test\":\"smoke\",\"parser\":true,\"build\":\"test123\"}") == 0);
 	assert(registered.test("syntax", result, sizeof result) == 0);

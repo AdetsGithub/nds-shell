@@ -151,10 +151,9 @@ hashing, migration, save policy and configuration-backup behavior.
 
 ## Next work
 
-- Improve game discovery and short selection from the terminal.
-- Verify the GBA bootstrap handoff, save behavior and return route on hardware.
-- Verify actual game boot and return behavior when a feedback path is available.
-- Add explicit-target network diagnostics and a compact field-report workflow.
+- Publish a clear stable workbench entry with a verified previous-version archive.
+- Verify game save behavior, audio and the return route on hardware.
+- Expand the field-report workflow around the existing explicit-target diagnostics.
 - Extend composable file tools and command help as those workflows require them.
 
 ## Short game selection
@@ -246,7 +245,7 @@ strips a device prefix before opening it. Its [save loader](https://github.com/G
 derives an adjacent `.sav` path and detects save type/size. Preserve that
 responsibility in the runner; the shell should validate the plan, protect
 existing saves and configure the handoff. The installed runner/bootstrap
-combination and actual GBA boot remain unverified.
+combination was subsequently verified to open Emerald on physical build `aacc8fe`.
 
 Shell review also found pre-existing lexer bounds issues around incomplete
 quotes, escapes, variables, and leading whitespace. Harden these with bounded
@@ -326,8 +325,8 @@ save contents and selecting the homebrew bootstrap. The completion witness is
 `local/workbench-gba-shell-check.status`. The older lexer and older redirected
 execution path were each shown to fail their new regression before the fix.
 
-Actual DS/GBA boot remains pending console feedback; availability for one
-physical check has been requested without blocking independent development.
+Subsequent physical feedback confirmed Mario Kart and Emerald opened through
+the DS and GBA routes on `aacc8fe`; see the compatibility results below.
 
 ## GBA short selections
 
@@ -455,7 +454,25 @@ implementation was demonstrated to fail that model. Evidence is
 `local/copy-ignored-excl-negative.log`. The user then confirmed that `play @4`
 opened Mario Kart on build `aacc8fe` and returned to the development launcher.
 This confirms physical DS game handoff; saving and bootstrap return behavior
-have not been independently checked. A physical GBA attempt is now pending.
+have not been independently checked. The user also confirmed `gba @2` opened
+Emerald on the same build and then relaunched the development launcher.
+
+## Stable workbench entry
+
+The named development operation `publish` copies the currently running
+workspace ROM to `sd:/apps/Workbench/Workbench.nds`. It validates the ROM header,
+checks copied SHA-256 values, archives a previous entry under
+`sd:/archive/Workbench/<sha256>.nds`, and uses recoverable FAT replacement.
+An existing archive must match its hash before the current entry can change.
+Publishing the same bytes is idempotent. The earlier shell migration receipts
+and recovery launcher remain separate from this new entry.
+
+`scripts/dsidev test publish` is deliberately limited to the current workspace
+ROM; it accepts no source or destination parameter and refuses a recovery-only
+launcher or a ROM started outside the workspace. End the controlled operation
+with `scripts/dsidev end`. Native tests cover repeat publication, archive
+preservation, corrupted archives, invalid sources and interrupted replacement.
+Physical publication is pending this build.
 
 The same build's physical `find` fixture traversed 1,269 entries and found both
 `sd:/BOOT.NDS` and `sd:/GBA`. Native tests completed with ASan/UBSan and all 14

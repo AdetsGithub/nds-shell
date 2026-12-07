@@ -213,7 +213,7 @@ if(NDSH_DEV_AGENT)
     set(DEV_LOADER "${CMAKE_BINARY_DIR}/dev-loader")
     execute_process(COMMAND "${CMAKE_SOURCE_DIR}/devkit/build-loader.sh" "${DEV_LOADER}"
         WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" COMMAND_ERROR_IS_FATAL ANY)
-    target_sources(nds-shell PRIVATE src/Development.cpp src/commands/launch.cpp devkit/src/storage.c devkit/src/boot.c devkit/src/core.c
+    target_sources(nds-shell PRIVATE src/Development.cpp src/WorkbenchRelease.cpp src/commands/launch.cpp devkit/src/storage.c devkit/src/boot.c devkit/src/core.c
         devkit/src/nds.c devkit/src/launch.c devkit/src/capture.c
         devkit/third_party/hbmenu/nds_loader_arm9.c "${DEV_LOADER}/load_bin.c")
     target_include_directories(nds-shell PRIVATE devkit/include devkit/third_party/hbmenu "${DEV_LOADER}")

@@ -148,8 +148,9 @@ The development edition now has `gba [--plan] <game.gba>` for native-SD GBA
 handoff through the installed homebrew bootstrap and ARM7 no-DSP GBARunner2.
 For example: `gba --plan "sd:/GBA/Pokemon - Emerald Version (USA, Europe).gba"`.
 Planning is read-only. Launching backs up/replaces bootstrap configuration; the
-runner owns adjacent `.sav` detection and creation. Actual GBA boot still needs
-physical verification.
+runner owns adjacent `.sav` detection and creation. On physical build `aacc8fe`,
+Mario Kart opened through `play @4` and Emerald opened through `gba @2`.
+Saving, audio and return behavior have not been independently verified.
 
 Incomplete quotes and trailing escapes are rejected safely. Redirection opens
 must succeed before a command runs, and nested scripts restore their caller's
