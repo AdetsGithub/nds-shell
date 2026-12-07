@@ -8,3 +8,9 @@ g++ -std=c++23 -Wall -Wextra -Werror -Wno-unused-parameter -fsanitize=address,un
     -o .cache/tests/filesystem-commands
 .cache/tests/filesystem-commands
 printf '%s\n' 'Filesystem command regression checks passed (ASan/UBSan).'
+g++ -std=c++23 -Wall -Wextra -Werror -Wno-unused-parameter -Wno-unused-variable \
+    -fsanitize=address,undefined -fno-omit-frame-pointer -g -D__BLOCKSDS__ \
+    -Itests/wifi-stubs -Iinclude src/commands/wifi.cpp tests/wifi_commands_test.cpp \
+    -o .cache/tests/wifi-commands
+.cache/tests/wifi-commands
+printf '%s\n' 'Wi-Fi command regression checks passed (ASan/UBSan).'
