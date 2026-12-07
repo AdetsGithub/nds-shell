@@ -53,6 +53,13 @@ class ProtocolTests(unittest.TestCase):
         for path in ("../x","a//b","/x","a/","a.DDEV",".hidden","x:y","a/./b"):
             with self.assertRaises(ValueError):host.relative(path)
         self.assertEqual(host.relative("apps/nds-shell/abc/main.nds"),b"apps/nds-shell/abc/main.nds\0")
+    def test_full_revision(self):
+        revision = "0123456789abcdef" * 2 + "01234567"
+        self.assertEqual(host.full_revision(revision), revision)
+        for invalid in ("", "f9cefea", "a" * 39, "a" * 41, "G" * 40):
+            with self.assertRaises(ValueError):
+                host.full_revision(invalid)
+
     def test_limits(self):
         for frame in (b"",self.request(1)[:-1],b"x"*9000):
             with self.assertRaises(ValueError):self.store.exchange(self.key,frame)

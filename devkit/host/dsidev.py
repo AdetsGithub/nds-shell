@@ -37,6 +37,12 @@ def relative(value, empty=False):
     return value.encode("ascii") + b"\0"
 
 
+def full_revision(value):
+    if len(value) != 40 or any(c not in "0123456789abcdef" for c in value):
+        raise ValueError("revision must be a full 40-character hexadecimal git commit")
+    return value
+
+
 def pack(key, direction, nonce, sequence, payload):
     header = b"DDV1" + nonce + struct.pack(">QI", sequence, len(payload))
     signature = hmac.digest(key, direction + b"\0" + header + payload, "sha256")
@@ -382,9 +388,7 @@ def main():
     elif args.action == "get":
         client.download(args.source,args.target);result={"downloaded":args.target}
     elif args.action == "deploy":
-        revision = args.revision
-        if not revision or any(c not in "0123456789abcdef" for c in revision) or len(revision) > 40:
-            raise ValueError("revision must be a hexadecimal git commit")
+        revision = full_revision(args.revision)
         deployment = secrets.token_hex(8)
         directory = f"apps/{args.app}/{deployment}"
         client.command("mkdir",relative(directory))
