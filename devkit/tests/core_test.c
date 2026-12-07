@@ -5,6 +5,14 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+static int idle_state = 1;
+static int idle(void) { return idle_state; }
+static int test_fixture(const char *name, char *result, size_t capacity) {
+    (void)name;
+    (void)capacity;
+    strcpy(result, "pass");
+    return 0;
+}
 static Ddev dev;
 static uint8_t output[DDEV_MAX];
 static size_t length;
@@ -68,6 +76,25 @@ int main(void) {
         fuzz[0] = 255;
         assert(run(fuzz, n));
     }
+    dev.hooks.idle = idle;
+    dev.hooks.test = test_fixture;
+    uint8_t test[] = {DDEV_TEST, 's', 'm', 'o', 'k', 'e', 0};
+    idle_state = 0;
+    assert(run(test, sizeof test) == EBUSY);
+    idle_state = 1;
+    assert(!run(test, sizeof test));
+    ddev_put32(input + 1, 1);
+    ddev_put32(input + 5, 2);
+    assert(!run(input, sizeof input));
+    unsigned held = 0, pressed = 0, x = 0, y = 0;
+    ddev_input_frame(&dev, &held, &pressed, &x, &y);
+    assert(held == 1 && pressed == 1);
+    held = pressed = 0;
+    ddev_input_frame(&dev, &held, &pressed, &x, &y);
+    assert(held == 1 && pressed == 0);
+    uint8_t end[] = {DDEV_RETURN};
+    assert(!run(end, 1));
+    assert(run(input, sizeof input) == EACCES);
     ddev_close(&dev);
     char file[DDEV_PATH];
     snprintf(file, sizeof file, "%s/data/a.txt", root);

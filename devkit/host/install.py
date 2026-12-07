@@ -10,9 +10,9 @@ import shutil
 import subprocess
 
 
-def install(args):
+def install(args, repository=None):
     mount = Path(args.card).resolve()
-    root = Path(__file__).resolve().parents[2]
+    root = Path(repository) if repository else Path(__file__).resolve().parents[2]
     info = subprocess.check_output(["findmnt", "-J", "-T", str(mount), "-o", "TARGET,SOURCE,OPTIONS"], text=True)
     filesystems = json.loads(info)["filesystems"]
     if len(filesystems) != 1 or Path(filesystems[0]["target"]) != mount:

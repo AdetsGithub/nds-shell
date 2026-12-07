@@ -53,6 +53,10 @@ class TransportTests(unittest.TestCase):
                 status=client.control(action="status");self.assertEqual(status["app"],"nds-shell")
                 # Crypto implementation interoperates with hashlib/HMAC through every exchange.
                 self.assertLess(status["age"],5)
+                process.terminate();process.wait(timeout=5);process.stdout.close()
+                process=subprocess.Popen([sys.executable,str(ROOT/"devkit/host/dsidev.py"),"--state",str(state),"--port",str(port),"serve","--bind","127.0.0.1"],stdout=subprocess.PIPE)
+                self.assertTrue(process.stdout.readline())
+                self.assertEqual(client.command("ping"),b"ready")
             finally:
                 stopped.set()
                 if 'worker' in locals():worker.join(timeout=5)
