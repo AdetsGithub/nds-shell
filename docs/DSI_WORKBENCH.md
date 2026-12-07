@@ -133,3 +133,26 @@ The picture is intentionally lossy and does not replace digest verification.
 This gives the small upper display a useful visual comparison view while the
 touch keyboard remains available below. Rendering is a separate portable
 module (`HashArt.cpp`), independent of storage and input handling.
+
+Build `be694f3` passed native-SD binary triage on the physical DSi: 28 bytes,
+three words and one newline; the downloaded fixture independently matched the
+laptop's SHA-256 calculation. Both display captures were inspected. The
+`play-plan` test successfully selected `NDS/Mario Kart.nds` and its existing
+`NDS/saves/Mario Kart.sav`, without installing any bootstrap configuration.
+Actual game boot has not been verified.
+
+Build `bde4365` subsequently booted wirelessly, passed triage again, and rendered
+the compact visual fingerprint correctly on the physical upper screen. The full
+ASCII art and digest were read back in `results/triage.txt`. Evidence is under
+`local/workbench/fingerprint-*`. The normal `blocksds-dsi` ROM also compiled and
+passed its recorded checksum verification at the same source revision. The
+native suite now covers the real command wrappers as well as portable parsing,
+hashing, migration, save policy and configuration-backup behavior.
+
+## Next work
+
+- Improve game discovery and short selection from the terminal.
+- Extend launching to GBA through the installed runner, with a separate save policy.
+- Verify actual game boot and return behavior when a feedback path is available.
+- Add explicit-target network diagnostics and a compact field-report workflow.
+- Extend composable file tools and command help as those workflows require them.
