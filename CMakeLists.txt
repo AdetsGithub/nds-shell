@@ -65,6 +65,8 @@ set(NDSH_SOURCES
 	src/Storage.cpp
 	src/Inventory.cpp
 	src/FileHash.cpp
+	src/BinaryTools.cpp
+	src/commands/binary.cpp
 	src/WorkbenchLayout.cpp
 	devkit/src/crypto.c
 	src/commands/checksum.cpp

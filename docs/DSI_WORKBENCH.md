@@ -60,3 +60,18 @@ refusing any existing original. Keep the receipts as the audit trail.
 `sha256sum <files...>` uses bounded buffers and services development networking
 between chunks. It prints conventional SHA-256 lines suitable for redirection
 into a manifest. Filenames containing backslashes or newlines use escaped output.
+
+## Binary triage
+
+The portable implementation in `BinaryTools.cpp` has no console or radio
+coupling. Command wrappers supply the shell streams and a cooperative service
+hook. This keeps file parsing reusable in native tests and future UI views.
+
+- `hexdump [-n bytes] file`: offset, hexadecimal bytes and printable ASCII;
+  defaults to the first 256 bytes to fit small-screen inspection. `-n` is decimal.
+- `strings [-n minimum] file`: printable ASCII runs, default minimum four and
+  supported range 1–256. Memory use does not grow with printable-run length.
+- `wc files...`: newline, ASCII whitespace-delimited word, and byte counts.
+
+These commands currently take file arguments; stdin pipelines and Unicode word
+segmentation are not implemented. Output can be redirected to ordinary SD files.

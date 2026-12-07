@@ -105,3 +105,8 @@ See [the workbench design and progress](docs/DSI_WORKBENCH.md).
 `sha256sum <files...>` computes file integrity hashes with bounded memory. Save
 its output with ordinary shell redirection, for example
 `sha256sum sd:/apps/nds-shell/nds-shell.nds > sd:/Workbench/manifests/shell.sha256`.
+
+For binary triage, use `hexdump [-n bytes] <file>` (first 256 bytes by default),
+`strings [-n minimum] <file>` (ASCII runs of at least four by default), and
+`wc <files...>` (lines, ASCII words, bytes). These tools stream their input;
+output redirection works with the normal shell parser.

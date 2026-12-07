@@ -25,6 +25,9 @@ struct Context
 // these are defined in commands/*.cpp
 void wifi(const Context &);
 void sha256sum(const Context &);
+void hexdump(const Context &);
+void strings(const Context &);
+void wc(const Context &);
 #ifdef NDSH_CURL
 void curl(const Context &);
 #endif

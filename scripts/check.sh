@@ -6,7 +6,7 @@ gcc -std=gnu11 -Wall -Wextra -Werror -fsanitize=address,undefined \
     -fno-omit-frame-pointer -g -Idevkit/include -c devkit/src/crypto.c -o .cache/tests/shared-crypto.o
 g++ -std=c++23 -Wall -Wextra -Werror -Wno-unused-parameter -fsanitize=address,undefined \
     -fno-omit-frame-pointer -g -D__BLOCKSDS__ -Itests/stubs -Iinclude -Idevkit/include \
-    src/Commands.cpp src/commands/filesystem.cpp src/commands/checksum.cpp src/FileHash.cpp .cache/tests/shared-crypto.o src/Storage.cpp tests/filesystem_commands_test.cpp \
+    src/Commands.cpp src/commands/filesystem.cpp src/commands/checksum.cpp src/commands/binary.cpp src/BinaryTools.cpp src/FileHash.cpp .cache/tests/shared-crypto.o src/Storage.cpp tests/filesystem_commands_test.cpp \
     -o .cache/tests/filesystem-commands
 .cache/tests/filesystem-commands
 printf '%s\n' 'Filesystem command regression checks passed (ASan/UBSan).'
@@ -46,3 +46,8 @@ g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
     src/WorkbenchLayout.cpp .cache/tests/shared-crypto.o tests/workbench_layout_test.cpp \
     -o .cache/tests/workbench-layout
 .cache/tests/workbench-layout
+
+g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
+    -fno-omit-frame-pointer -g -Iinclude src/BinaryTools.cpp tests/binary_tools_test.cpp \
+    -o .cache/tests/binary-tools
+.cache/tests/binary-tools
