@@ -180,6 +180,7 @@ const Map MAP{
 	{"run", run},
 	{"play", play},
 	{"games", games},
+	{"gba", gba},
 	{"rominfo", rominfo},
 #endif
 	{"echo", echo},

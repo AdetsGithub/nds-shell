@@ -2,6 +2,7 @@
 #include "Commands.hpp"
 #include "FileHash.hpp"
 #include "GameCatalog.hpp"
+#include "GbaPolicy.hpp"
 #include "LaunchPolicy.hpp"
 #include "ddev_nds.h"
 #include "ddev_storage.h"
@@ -146,6 +147,39 @@ void games(const Context &ctx)
 	if (error)
 		ctx.err << "games: " << std::strerror(error) << '\n';
 }
+void gba(const Context &ctx)
+{
+	if (!Shell::fsInitialized())
+	{
+		ctx.err << "gba: fs not initialized\n";
+		return;
+	}
+	const bool dry = ctx.args.size() == 3 && ctx.args[1] == "--plan";
+	if (!dry && ctx.args.size() != 2)
+	{
+		ctx.err << "usage: gba [--plan] <game.gba>\n";
+		return;
+	}
+	GbaLaunchPlan plan;
+	int error = PlanGbaLaunch(ctx.args[dry ? 2 : 1], CurrentDirectory(), plan);
+	if (!error && dry)
+	{
+		ctx.out << plan.configuration;
+		return;
+	}
+	if (!error)
+		error = InstallConfiguration(plan.configuration);
+	if (!error)
+	{
+		ctx.out << "Launching GBA through homebrew bootstrap and the no-DSP runner.\n"
+				<< "Exit/reboot to return; save handling belongs to the runner.\n"
+				<< std::flush;
+		error = ddev_nds_launch_local(plan.bootstrap.c_str());
+	}
+	if (error)
+		ctx.err << "gba: " << std::strerror(error) << '\n';
+}
+
 void play(const Context &ctx)
 {
 	if (!Shell::fsInitialized())

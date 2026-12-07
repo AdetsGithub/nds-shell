@@ -50,6 +50,8 @@ int main()
 	assert(registered.test);
 	assert(registered.test("smoke", result, sizeof result) == 0);
 	assert(std::strcmp(result, "{\"test\":\"smoke\",\"parser\":true,\"build\":\"test123\"}") == 0);
+	assert(registered.test("syntax", result, sizeof result) == 0);
+	assert(std::strstr(result, "\"bounded_input\":true"));
 	assert(registered.idle());
 	{
 		DevelopmentCommandGuard guard;

@@ -26,7 +26,7 @@ devkit/tests/check.sh
 
 g++ -std=c++23 -Wall -Wextra -Werror -Wformat=2 -Wno-unused-parameter \
     -fsanitize=address,undefined -fno-omit-frame-pointer -g -DNDSH_DEV_AGENT \
-    -Itests/development-stubs -Iinclude -Idevkit/include src/Development.cpp src/NetworkProbe.cpp src/HashArt.cpp src/LaunchPolicy.cpp src/GameCatalog.cpp src/BinaryTools.cpp src/WorkbenchLayout.cpp src/FileHash.cpp .cache/tests/shared-crypto.o \
+    -Itests/development-stubs -Iinclude -Idevkit/include src/Development.cpp src/GbaPolicy.cpp src/NetworkProbe.cpp src/HashArt.cpp src/LaunchPolicy.cpp src/GameCatalog.cpp src/BinaryTools.cpp src/WorkbenchLayout.cpp src/FileHash.cpp .cache/tests/shared-crypto.o \
     src/Lexer.cpp src/Parser.cpp src/Inventory.cpp tests/development_test.cpp -o .cache/tests/development
 .cache/tests/development > .cache/tests/development-result.log
 printf '%s\n' 'Development smoke-test formatting and command-idle checks passed (ASan/UBSan).'
@@ -61,7 +61,7 @@ gcc -std=gnu11 -Wall -Wextra -Werror -fsanitize=address,undefined \
     -fno-omit-frame-pointer -g -Idevkit/include -c devkit/src/storage.c -o .cache/tests/launch-storage.o
 g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
     -fno-omit-frame-pointer -g -Iinclude -Itests/stubs -Idevkit/include \
-    src/commands/launch.cpp src/LaunchPolicy.cpp src/GameCatalog.cpp src/FileHash.cpp \
+    src/commands/launch.cpp src/GbaPolicy.cpp src/LaunchPolicy.cpp src/GameCatalog.cpp src/FileHash.cpp \
     .cache/tests/shared-crypto.o .cache/tests/launch-storage.o tests/launch_commands_test.cpp \
     -o .cache/tests/launch-commands
 .cache/tests/launch-commands
@@ -102,3 +102,8 @@ g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
     src/Shell.cpp src/Lexer.cpp src/Parser.cpp tests/shell_redirection_test.cpp \
     -Wl,--gc-sections -o .cache/tests/shell-redirection
 .cache/tests/shell-redirection
+
+g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
+    -fno-omit-frame-pointer -g -Iinclude src/GbaPolicy.cpp src/LaunchPolicy.cpp \
+    tests/gba_policy_test.cpp -o .cache/tests/gba-policy
+.cache/tests/gba-policy

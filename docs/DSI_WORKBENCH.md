@@ -152,7 +152,7 @@ hashing, migration, save policy and configuration-backup behavior.
 ## Next work
 
 - Improve game discovery and short selection from the terminal.
-- Extend launching to GBA through the installed runner, with a separate save policy.
+- Verify the GBA bootstrap handoff, save behavior and return route on hardware.
 - Verify actual game boot and return behavior when a feedback path is available.
 - Add explicit-target network diagnostics and a compact field-report workflow.
 - Extend composable file tools and command help as those workflows require them.
@@ -251,3 +251,54 @@ combination and actual GBA boot remain unverified.
 Shell review also found pre-existing lexer bounds issues around incomplete
 quotes, escapes, variables, and leading whitespace. Harden these with bounded
 string-view regression tests before expanding the command language further.
+
+## GBA handoff policy
+
+`gba --plan "sd:/GBA/game.gba"` validates the fixed GBA header byte, complement
+checksum and supported size (192 bytes to 32 MiB), then checks both installed
+NDS executables. These are structural checks, not authenticity or compatibility
+proof. `.gba` and `.agb` extensions are accepted without case sensitivity.
+
+The plan selects `_nds/GBARunner2_arm7dldi_nodsp_dsi.nds` and
+`_nds/nds-bootstrap-hb-release.nds`. The no-DSP variant avoids depending on
+unconfirmed DSP/DSi-WRAM access. The homebrew bootstrap supplies the legacy
+DLDI SD interface. Configuration uses the ROM path as `HOMEBREW_ARG`, no RAM
+drive, DS mode and CPU boost, following the upstream
+[TWiLight Menu++ GBA bootstrap route](https://github.com/DS-Homebrew/TWiLightMenu/blob/master/universal/source/launch/launchPlanner.cpp).
+The runner retains responsibility for save type detection and creation. Planning
+never creates a save; an existing adjacent save must be a nonempty regular file.
+A competing file under `saves/` is rejected so it cannot silently be replaced by
+new progress. Do not relocate GBA saves into DS-style save folders.
+
+`gba game.gba` installs the plan with the same verified configuration backup and
+recoverable replacement used for DS games, then chainloads the homebrew
+bootstrap. It does not rewrite the ROM or an existing save before handoff.
+Runtime BIOS choice, sound, compatibility, saving and return behavior remain
+properties to verify with the installed runner. `QUIT_PATH` requests a return
+route where supported; it is not a verified GBA return guarantee.
+
+The fixed `gba-plan` fixture plans the existing Emerald ROM. It hashes the
+existing save and global bootstrap configuration before and after planning to
+verify both remain unchanged, then writes only `results/gba-plan.ini` in the
+workspace. Actual game boot remains a separate physical test.
+
+## Input and execution hardening
+
+The lexer now bounds every quote/escape/operator lookahead and handles empty
+and whitespace-only input without invalid buffer access. Expected syntax errors
+propagate correctly from dollar-quoted forms. Native tests exercise exact-size
+non-terminated buffers, short combinations of control characters/high bytes,
+and the real shell entry point. The original lexer fails the new sanitizer
+regression; the fixed version passes. Native insertion uses equivalent iterator
+ranges so the real shell can also be tested with the host C++23 standard library.
+
+Redirected streams belong to an execution scope. They close and restore the
+caller's streams on all exits, including nested script calls. Failed redirects
+prevent command execution; error diagnostics follow stderr. Unsupported
+redirection descriptors and control operators are rejected before files are
+opened, instead of silently merging multiple commands into one argument list.
+This is a temporary grammar limit until command graphs/pipelines are implemented.
+Native real-shell tests cover failed opens, input/output/stderr routing,
+nested scripts, restoration, unchanged files and resource cleanup. The fixed
+`syntax` device fixture exercises bounded input and operator rejection without
+executing supplied commands or reading personal shell history.

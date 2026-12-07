@@ -138,3 +138,16 @@ For a deployment that survives a disconnected tool session, use
 `scripts/start-deploy.py nds-shell dist/blocksds-dsi-dev` after building. It
 validates provenance, snapshots the ROM and returns a managed user-service name
 and result paths. See [managed jobs](docs/REMOTE_DEVELOPMENT.md#managed-deployment-jobs).
+
+The development edition now has `gba [--plan] <game.gba>` for native-SD GBA
+handoff through the installed homebrew bootstrap and ARM7 no-DSP GBARunner2.
+For example: `gba --plan "sd:/GBA/Pokemon - Emerald Version (USA, Europe).gba"`.
+Planning is read-only. Launching backs up/replaces bootstrap configuration; the
+runner owns adjacent `.sav` detection and creation. Actual GBA boot still needs
+physical verification.
+
+Incomplete quotes and trailing escapes are rejected safely. Redirection opens
+must succeed before a command runs, and nested scripts restore their caller's
+streams. Input redirection supports fd 0; output supports fd 1 and 2. Chaining
+operators and pipelines are explicitly rejected until their execution semantics
+are implemented.

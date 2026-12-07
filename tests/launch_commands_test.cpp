@@ -10,6 +10,7 @@
 namespace Commands
 {
 void play(const Context &);
+void gba(const Context &);
 void games(const Context &);
 void run(const Context &);
 } // namespace Commands
@@ -118,6 +119,33 @@ int main()
 	args = {"run", "sd:/NDS/game.nds"};
 	Commands::run(ctx);
 	assert(launched == "sd:/NDS/game.nds");
+	fs::create_directories("sd:/GBA");
+	Image("sd:/_nds/GBARunner2_arm7dldi_nodsp_dsi.nds");
+	Image("sd:/_nds/nds-bootstrap-hb-release.nds");
+	std::vector<unsigned char> gba_header(0xc0);
+	gba_header[0xb2] = 0x96;
+	unsigned sum = 0x19;
+	for (unsigned i = 0xa0; i <= 0xbc; ++i)
+		sum += gba_header[i];
+	gba_header[0xbd] = static_cast<unsigned char>(0 - sum);
+	std::ofstream gba_file("sd:/GBA/game.gba", std::ios::binary);
+	gba_file.write(reinterpret_cast<const char *>(gba_header.data()), gba_header.size());
+	gba_file.close();
+	std::ofstream("sd:/GBA/game.sav") << "original GBA save";
+	std::ofstream("sd:/_nds/nds-bootstrap.ini", std::ios::trunc) << "GBA configuration baseline\n";
+	launched.clear();
+	out.str("");
+	err.str("");
+	args = {"gba", "--plan", "sd:/GBA/game.gba"};
+	Commands::gba(ctx);
+	assert(err.str().empty() && launched.empty());
+	assert(out.str().find("HOMEBREW_ARG=sd:/GBA/game.gba\n") != std::string::npos);
+	assert(Read("sd:/_nds/nds-bootstrap.ini") == "GBA configuration baseline\n");
+	args = {"gba", "sd:/GBA/game.gba"};
+	Commands::gba(ctx);
+	assert(launched == "sd:/_nds/nds-bootstrap-hb-release.nds");
+	assert(Read("sd:/GBA/game.sav") == "original GBA save");
+	assert(Read("sd:/_nds/nds-bootstrap.ini").find("DSI_MODE=0\nBOOST_CPU=1") != std::string::npos);
 	fs::current_path(original);
 	fs::remove_all(root);
 }

@@ -4,6 +4,7 @@
 #include "CliPrompt.hpp"
 #include "FileHash.hpp"
 #include "GameCatalog.hpp"
+#include "GbaPolicy.hpp"
 #include "HashArt.hpp"
 #include "Inventory.hpp"
 #include "LaunchPolicy.hpp"
@@ -44,6 +45,71 @@ static int idle()
 
 static int test(const char *name, char *result, size_t capacity)
 {
+	if (std::strcmp(name, "syntax") == 0)
+	{
+		// Suppress expected fixture diagnostics; never redirect a user's command.
+		std::ostringstream errors;
+		struct RestoreError
+		{
+			std::streambuf *previous;
+			~RestoreError() { std::cerr.rdbuf(previous); }
+		} restore{std::cerr.rdbuf(errors.rdbuf())};
+		std::vector<Token> tokens;
+		for (const char *invalid : {"'", "\"", "\\", "$'", "$\""})
+			if (LexLine(tokens, invalid, {}))
+				return EIO;
+		const char bounded[] = {'"', 'x'};
+		if (LexLine(tokens, std::string_view(bounded, sizeof bounded), {}))
+			return EIO;
+		std::vector<IoRedirect> redirects;
+		std::vector<EnvAssign> assignments;
+		std::vector<std::string> arguments;
+		if (!LexLine(tokens, "play --plan @4", {}) || !ParseTokens(tokens, redirects, assignments, arguments) ||
+			arguments != std::vector<std::string>{"play", "--plan", "@4"})
+			return EIO;
+		for (const char *invalid : {"echo a | echo b", "echo a && echo b", "echo 9>file"})
+		{
+			redirects.clear();
+			assignments.clear();
+			arguments.clear();
+			if (!LexLine(tokens, invalid, {}) || ParseTokens(tokens, redirects, assignments, arguments))
+				return EIO;
+		}
+		std::printf("\e[2J\e[HDSi shell syntax: PASS\nBounded input / operator checks\nBuild: %s\n", GIT_HASH.data());
+		std::snprintf(result, capacity, "{\"syntax\":true,\"bounded_input\":true,\"invalid_controls_rejected\":true}");
+		return 0;
+	}
+	if (std::strcmp(name, "gba-plan") == 0)
+	{
+		const char *configuration = "sd:/_nds/nds-bootstrap.ini";
+		const char *save = "sd:/GBA/Pokemon - Emerald Version (USA, Europe).sav";
+		std::string configuration_before, save_before, after;
+		int error = HashFile(configuration, configuration_before);
+		if (error)
+			return error;
+		if ((error = HashFile(save, save_before)))
+			return error;
+		GbaLaunchPlan plan;
+		error = PlanGbaLaunch("sd:/GBA/Pokemon - Emerald Version (USA, Europe).gba", "sd:/", plan);
+		if (error)
+			return error;
+		if (!plan.existing_save)
+			return EIO;
+		if ((error = HashFile(configuration, after)) || after != configuration_before)
+			return error ? error : EIO;
+		if ((error = HashFile(save, after)) || after != save_before)
+			return error ? error : EIO;
+		std::ofstream output("sd:/DSiDev/work/results/gba-plan.ini");
+		output << plan.configuration;
+		output.close();
+		if (!output)
+			return EIO;
+		std::snprintf(
+			result,
+			capacity,
+			"{\"gba_planned\":true,\"existing_save\":true,\"save_unchanged\":true,\"bootstrap_unchanged\":true}");
+		return 0;
+	}
 	if (std::strcmp(name, "network") == 0)
 	{
 		// Fixed laptop-owned fixtures only. Never reenter the agent during a hook.
