@@ -117,3 +117,7 @@ the installed nds-bootstrap and an existing nonempty `.sav` beside the game or
 in its `saves/` folder; ambiguous saves and DSiWare are refused. Bootstrap
 configuration backups are kept under `sd:/Workbench/launch/`. Running another
 application replaces the shell and its development agent until you return.
+
+`fingerprint <file>` prints the complete SHA-256 plus a compact ASCII visual
+fingerprint that fits the DSi screen. The picture is a quick comparison aid;
+use the full hash when verifying integrity.

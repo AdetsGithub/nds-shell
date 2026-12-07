@@ -123,3 +123,13 @@ The bootstrap integration follows the upstream [configuration documentation](htt
 uninstrumented homebrew takes over, the development agent is no longer running.
 It must return to an instrumented application before the laptop can communicate
 again. Do not treat an acknowledged chainload as a verified game boot.
+
+## Pocket visual fingerprints
+
+`fingerprint file` combines the existing streaming hash implementation with a
+17×9 ASCII visualisation. It uses a bounded two-bit walk over all 32 digest bytes
+and marks the starting/ending positions. The full digest is always printed.
+The picture is intentionally lossy and does not replace digest verification.
+This gives the small upper display a useful visual comparison view while the
+touch keyboard remains available below. Rendering is a separate portable
+module (`HashArt.cpp`), independent of storage and input handling.

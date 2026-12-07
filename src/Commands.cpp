@@ -172,6 +172,7 @@ void help(const Context &);
 const Map MAP{
 	{"help", help},
 	{"sha256sum", sha256sum},
+	{"fingerprint", fingerprint},
 	{"hexdump", hexdump},
 	{"strings", strings},
 	{"wc", wc},

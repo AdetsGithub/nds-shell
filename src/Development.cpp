@@ -3,6 +3,7 @@
 #include "BinaryTools.hpp"
 #include "CliPrompt.hpp"
 #include "FileHash.hpp"
+#include "HashArt.hpp"
 #include "Inventory.hpp"
 #include "LaunchPolicy.hpp"
 #include "Lexer.hpp"
@@ -14,6 +15,7 @@
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <iostream>
 #include <nds.h>
 #include <sstream>
 
@@ -85,6 +87,8 @@ static int test(const char *name, char *result, size_t capacity)
 		if (error || counts.bytes != sizeof fixture - 1)
 			return EIO;
 		report << "SHA-256: " << digest << '\n';
+		if (!DrawHashArt(digest, report))
+			return EIO;
 		report << "lines=" << counts.lines << " words=" << counts.words << " bytes=" << counts.bytes << '\n';
 		std::ofstream output(std::string(FilesystemRoot()) + "DSiDev/work/results/triage.txt");
 		output << report.str();
@@ -95,6 +99,7 @@ static int test(const char *name, char *result, size_t capacity)
 			"\e[2J\e[HDSi workbench\nNative SD binary triage: PASS\nSHA-256: verified\nHexdump / strings / wc: "
 			"PASS\nBuild: %s\n",
 			GIT_HASH.data());
+		DrawHashArt(digest, std::cout);
 		std::snprintf(
 			result,
 			capacity,
