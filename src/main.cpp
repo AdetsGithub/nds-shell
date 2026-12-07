@@ -100,7 +100,11 @@ void PrintGreeting(int console, bool clearScreen = true)
 
 	if (clearScreen)
 		ostr << "\e[2J\e[H"; // Clear screen and move cursor to home
+#ifdef NDSH_DEV_LAUNCHER
+	ostr << "\e[92mDSiDev launcher " << GIT_HASH << "\e[m\nSTART: local shell\n";
+#else
 	ostr << "\e[92mnds-shell " << GIT_HASH << " (con" << console << ")\e[m\n\nPress START to start a shell\n\n";
+#endif
 }
 
 #ifdef NDSH_MULTICONSOLE
@@ -171,9 +175,6 @@ int main()
 		const auto console = Consoles::GetFocusedConsole();
 
 		if ((down & KEY_START)
-#ifdef NDSH_DEV_LAUNCHER
-			&& false
-#endif
 #ifdef NDSH_MULTICONSOLE
 			&& !running[console]
 #endif

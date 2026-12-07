@@ -36,6 +36,12 @@ class TransportTests(unittest.TestCase):
                 self.assertTrue(process.stdout.readline())
                 os.chdir(temporary)
                 agent=ctypes.CDLL(str(library))
+                agent.ddev_nds_startup_stage.restype=ctypes.c_char_p
+                correct=(config/"agent.cfg").read_text()
+                (config/"agent.cfg").write_text("incomplete\n")
+                self.assertNotEqual(agent.ddev_nds_init(b"launcher",b"1234567",None),0)
+                self.assertEqual(agent.ddev_nds_startup_stage(),b"read pairing config")
+                (config/"agent.cfg").write_text(correct)
                 self.assertEqual(agent.ddev_nds_init(b"nds-shell",b"1234567",None),0)
                 def poll():
                     while not stopped.is_set():agent.ddev_nds_tick();time.sleep(.001)

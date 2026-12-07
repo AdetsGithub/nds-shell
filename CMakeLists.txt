@@ -179,7 +179,11 @@ else()
 endif()
 
 ## turn the ELF into an NDS file
-nds_create_rom(nds-shell)
+if(NDSH_DEV_LAUNCHER)
+    nds_create_rom(nds-shell NAME "DSiDev launcher" SUBTITLE "${GIT_HASH}" AUTHOR "AdetsGithub")
+else()
+    nds_create_rom(nds-shell)
+endif()
 
 # Development editions are separate opt-in ROMs, with the pinned GPL loader.
 if(NDSH_DEV_AGENT)
@@ -190,7 +194,7 @@ if(NDSH_DEV_AGENT)
     set(DEV_LOADER "${CMAKE_BINARY_DIR}/dev-loader")
     execute_process(COMMAND "${CMAKE_SOURCE_DIR}/devkit/build-loader.sh" "${DEV_LOADER}"
         WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" COMMAND_ERROR_IS_FATAL ANY)
-    target_sources(nds-shell PRIVATE src/Development.cpp devkit/src/boot.c devkit/src/core.c devkit/src/crypto.c
+    target_sources(nds-shell PRIVATE src/Development.cpp devkit/src/storage.c devkit/src/boot.c devkit/src/core.c devkit/src/crypto.c
         devkit/src/nds.c devkit/src/launch.c devkit/src/capture.c
         devkit/third_party/hbmenu/nds_loader_arm9.c "${DEV_LOADER}/load_bin.c")
     target_include_directories(nds-shell PRIVATE devkit/include devkit/third_party/hbmenu "${DEV_LOADER}")

@@ -66,7 +66,18 @@ void DevelopmentInit()
 	const char *application = "nds-shell";
 #endif
 	const int result = ddev_nds_init(application, GIT_REVISION, &hooks);
-	std::printf("DSiDev: %s\n", result ? "config missing or invalid" : "waiting for laptop");
+	if (result)
+	{
+		std::printf(
+			"DSiDev failed: %s\nError %d: %s\nSTART: local shell\n",
+			ddev_nds_startup_stage(),
+			result,
+			std::strerror(result));
+	}
+	else
+	{
+		std::printf("DSiDev: waiting for laptop\nSTART: local shell\n");
+	}
 }
 void DevelopmentTick()
 {
