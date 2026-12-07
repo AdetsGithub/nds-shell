@@ -63,6 +63,7 @@ endif()
 set(NDSH_SOURCES
 	src/main.cpp
 	src/Storage.cpp
+	src/Inventory.cpp
 	src/Shell.cpp
 	src/CliPrompt.cpp
 	src/Consoles.cpp

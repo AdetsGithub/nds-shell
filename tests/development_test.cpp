@@ -57,3 +57,8 @@ int main()
 	}
 	assert(registered.idle());
 }
+
+const char *FilesystemRoot()
+{
+	return "sd:/";
+}

@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: MIT
 #include "Development.hpp"
 #include "CliPrompt.hpp"
+#include "Inventory.hpp"
 #include "Lexer.hpp"
 #include "Parser.hpp"
+#include "Storage.hpp"
 #include "version.h"
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
+#include <fstream>
 #include <nds.h>
 
 static unsigned input_events, button_events, touch_events, touch_down, touch_x, touch_y;
@@ -31,6 +34,18 @@ static int idle()
 
 static int test(const char *name, char *result, size_t capacity)
 {
+	if (std::strcmp(name, "inventory") == 0)
+	{
+		std::ofstream output("sd:/DSiDev/work/results/inventory.jsonl", std::ios::trunc);
+		if (!output)
+			return EIO;
+		const int error = WriteInventory(FilesystemRoot(), output);
+		output.close();
+		if (!output)
+			return EIO;
+		std::snprintf(result, capacity, "{\"inventory\":\"results/inventory.jsonl\"}");
+		return error;
+	}
 	if (std::strcmp(name, "input-check") == 0)
 	{
 		std::snprintf(result, capacity, "{\"input_events\":%u}", input_events);

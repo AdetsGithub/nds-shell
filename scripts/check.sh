@@ -25,6 +25,11 @@ devkit/tests/check.sh
 g++ -std=c++23 -Wall -Wextra -Werror -Wformat=2 -Wno-unused-parameter \
     -fsanitize=address,undefined -fno-omit-frame-pointer -g -DNDSH_DEV_AGENT \
     -Itests/development-stubs -Iinclude -Idevkit/include src/Development.cpp \
-    src/Lexer.cpp src/Parser.cpp tests/development_test.cpp -o .cache/tests/development
+    src/Lexer.cpp src/Parser.cpp src/Inventory.cpp tests/development_test.cpp -o .cache/tests/development
 .cache/tests/development > .cache/tests/development-result.log
 printf '%s\n' 'Development smoke-test formatting and command-idle checks passed (ASan/UBSan).'
+
+g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined \
+    -fno-omit-frame-pointer -g -Iinclude src/Inventory.cpp tests/inventory_test.cpp \
+    -o .cache/tests/inventory
+.cache/tests/inventory
