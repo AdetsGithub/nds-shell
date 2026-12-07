@@ -99,6 +99,14 @@ the first differing byte (counting from one), including where one file ends,
 or confirms identical files with their byte count. It uses fixed-size buffers
 and keeps servicing the development connection while reading large files.
 
+For offline integrity checks, save a baseline with
+`sha256sum file.nds > sd:/Workbench/manifests/baseline.sha256`, then run
+`sha256sum -c sd:/Workbench/manifests/baseline.sha256`. Relative paths in the
+manifest use the current directory, so use absolute `sd:/` paths for portable
+baselines. The checker reports verified, mismatched and unreadable files
+separately; malformed input reports incomplete verification. This checks
+against your chosen baseline; it does not establish who created a file.
+
 `cd`, `pwd`, `ls`, and `cat` navigate the native SD card using ordinary relative
 or `sd:/` paths. `mkdir [-p] <paths...>` creates directories; `cp <source>
 <new-file>` copies a file; `mv <source> <new-path>` (also `rename`) moves it.

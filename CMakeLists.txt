@@ -67,6 +67,7 @@ set(NDSH_SOURCES
 	src/FileTree.cpp
 	src/commands/find.cpp
 	src/FileHash.cpp
+	src/ChecksumManifest.cpp
 	src/FileCopy.cpp
 	src/HashArt.cpp
 	src/BinaryTools.cpp

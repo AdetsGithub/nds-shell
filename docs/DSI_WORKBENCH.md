@@ -405,6 +405,18 @@ rejects them instead of pretending to execute multiple commands.
 
 ## Binary comparison
 
+`sha256sum -c <manifest>` checks GNU-style SHA-256 records produced by the shell
+or laptop, including `*` markers, uppercase digests and escaped newline, CR and
+backslash filenames. Paths are resolved from the current directory rather than
+the manifest's directory. Checking is read-only and services the agent between
+hash blocks. Reports distinguish matches, mismatches and unreadable files;
+control bytes in filenames are displayed as escapes. Invalid records, input
+errors, lines longer than 1,024 bytes or more than 8,192 records stop with an
+incomplete-verification diagnostic. Empty manifests are rejected. Reports have
+explicit counts; the shell does not yet provide numeric command exit statuses.
+Native parser and command tests cover mixed outcomes and malformed records.
+Physical verification of manifest checking is pending.
+
 `cmp <file1> <file2>` provides a read-only binary comparison, useful for checking
 baseline versus updated artifacts locally. Its stream helper uses two 4 KiB
 buffers and reports the first differing offset or unequal EOF; the command

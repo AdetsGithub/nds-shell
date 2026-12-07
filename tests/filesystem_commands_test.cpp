@@ -213,6 +213,20 @@ int main()
 	args = {"cmp", "triage.bin", "does-not-exist"};
 	Commands::cmp(ctx);
 	assert(out.str().empty() && !err.str().empty());
+	err.str("");
+	out.str("");
+	std::ofstream("checksums.txt") << "f2bde502bbf34ce8636f994f2cf023bef1fe3c13a0e2d581c9669918f0c14d18  triage.bin\n"
+								   << std::string(64, '0') << "  comparison.bin\n"
+								   << std::string(64, '0') << "  absent.bin\n";
+	args = {"sha256sum", "-c", "checksums.txt"};
+	Commands::sha256sum(ctx);
+	assert(err.str().empty());
+	assert(out.str().find("triage.bin: OK\ncomparison.bin: FAILED\nabsent.bin: FAILED (") == 0);
+	assert(out.str().ends_with("1 verified, 1 mismatched, 1 unreadable\n"));
+	out.str("");
+	std::ofstream("checksums.txt") << "malformed\n";
+	Commands::sha256sum(ctx);
+	assert(out.str().empty() && err.str().find("verification incomplete") != std::string::npos);
 	fs::current_path(original);
 	fs::remove_all(root);
 }
