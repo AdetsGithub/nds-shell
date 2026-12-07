@@ -35,7 +35,8 @@ code-review findings, not results from a physical console.
 | Laptop hotspot and HTTP fixture | Active; laptop request returned expected bytes |
 | SD deployment | Both ROMs copied, read-back SHA-256 verified, card unmounted |
 | Physical DSi boot and native SD read | User confirmed START launches shell and `ls sd:/` lists card files on build `9f4b0f3` |
-| Physical native SD write and persistence | Pending console test |
+| Physical native SD write and persistence | Passed on `a7a2972`: `echo SD-test > sd:/ndsh-probe.txt`, read immediately and again after power off/relaunch |
+| Physical spaced output redirection | Passed on `a7a2972` with standard `> sd:/...` syntax |
 | Physical WPA2 association and DHCP | Passed on `920f0ad` with `wifi auto`: IPv4 `10.42.0.186/24`, gateway and DNS `10.42.0.1`; laptop confirmed authorized association and DHCPACK |
 | Physical traffic to laptop | Passed on `920f0ad`: user received expected HTTP probe; laptop server confirmed delivery to `10.42.0.186` |
 | Manual SSID discovery | Still fails to find `DSi-Link` on `920f0ad`; use `wifi auto` |
@@ -104,7 +105,7 @@ The exact unmodified build log is `.cache/upstream-build.log`.
 Record the first failing stage verbatim. A successful directory listing proves
 read access; it does not prove writes, persistence, association, DHCP or traffic.
 
-## Prepared console artifacts
+## Initial console artifacts
 
 | Card path | Source revision | SHA-256 |
 | --- | --- | --- |
@@ -225,7 +226,8 @@ updated full-feature DSi ROM builds successfully. It was subsequently installed
 as `NDS/nds-shell-dsi.nds`, with the previous ROM backed up locally and the
 read-back SHA-256 verified as
 `dabae16a82163d61e9ccae0f3552e5f9eba20841f84b9ab0d8fa040215f412d0`.
-Physical retesting of this build is pending.
+The user subsequently confirmed the spaced output redirection and native SD
+write/read/persistence test on this build.
 
 The user also reported `integer expected before '<'` when retrying a compact
 output redirect. This is a misleading literal in the old output-redirection
@@ -234,3 +236,26 @@ parser accepts `URL >file` but rejects `URL>file` with that literal. Switching
 to `<file` invokes input redirection and correctly requires an existing file.
 The new parser tests include both output spacing forms and verify that their
 direction is OUT, while `<` remains IN. The current card ROM is now `a7a2972`.
+
+## Final storage result
+
+The user confirmed the complete test on `a7a2972`:
+
+```text
+echo SD-test > sd:/ndsh-probe.txt
+cat sd:/ndsh-probe.txt
+poweroff
+```
+
+After relaunching the same ROM, `cat sd:/ndsh-probe.txt` again displayed
+`SD-test`. This confirms standard spaced output redirection, file creation,
+reading through the native SD backend, and persistence across a power cycle.
+It supersedes the earlier pending-storage notes. The card remains on `a7a2972`;
+this documentation commit does not require another ROM deployment.
+
+The compatibility evaluation now has positive physical results for native SD
+read/write/persistence and saved-profile WPA2/DHCP/HTTP. Networking was verified
+on `920f0ad`, while the later `a7a2972` changed the command parser and passed the
+physical storage test. Network traffic after that parser-only change has not
+been separately retested. Manual SSID discovery remains unresolved and should
+not be described as working; use the saved firmware profile with `wifi auto`.

@@ -42,9 +42,10 @@ The `feat/dsi-support` branch evaluates the DSi's native SD slot and WPA2 Wi-Fi
 with BlocksDS. It adds a native-SD-only preset, explicit `sd:/` selection,
 working-directory fixes, and manual Wi-Fi connection after startup. It keeps
 upstream's dependency versions and its single-console BlocksDS limitations.
-Physical DSi boot, native SD reads, WPA2 connection via `wifi auto`, DHCP and
-HTTP traffic to the laptop have been confirmed. SD writes are still being
-tested. Manual `wifi connect <ssid>` discovery remains unresolved.
+Physical DSi boot, native SD reads and writes, persistence across power cycles,
+and standard spaced output redirection have been confirmed on `a7a2972`.
+WPA2 connection via `wifi auto`, DHCP and HTTP traffic to the laptop were
+confirmed on `920f0ad`. Manual `wifi connect <ssid>` discovery remains unresolved.
 
 ```sh
 ./scripts/container.sh scripts/check.sh
