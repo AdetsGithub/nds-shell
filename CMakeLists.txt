@@ -69,6 +69,8 @@ set(NDSH_SOURCES
 	src/FileHash.cpp
 	src/HashArt.cpp
 	src/BinaryTools.cpp
+	src/TextFilter.cpp
+	src/commands/grep.cpp
 	src/commands/binary.cpp
 	src/WorkbenchLayout.cpp
 	src/LaunchPolicy.cpp

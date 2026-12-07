@@ -373,3 +373,33 @@ An empty command name cannot accidentally load a `.ndsh` file. Debug diagnostics
 retain token counts but no command/argument values. Native parser/real-shell
 regressions cover these cases, including literal URL queries and quoted numbers.
 This remains a small shell grammar rather than full Bash compatibility.
+
+## Literal report filters
+
+`grep -F [-n] [--] literal [files...]` performs case-sensitive literal matching.
+It supports line numbers, multiple-file labels, `--` for dash-prefixed patterns,
+and redirected input (including an explicit `-` file). It refuses to read the
+interactive keyboard as stdin. No regex engine or locale-dependent matching is
+involved. Empty patterns match every text line; matching unterminated lines
+receive a newline. Zero matches is a normal result, not an I/O error.
+
+The portable `TextFilter` backend uses a prefix table for linear-time matching,
+a 16384-byte line cap and a 4096-byte pattern cap. NUL-containing input and
+multiline patterns are rejected. I/O/budget failures identify the filter as
+incomplete. Caller hooks keep development networking serviced during long
+reads. Native tests compare randomized matches to an independent standard-library
+oracle and cover empty/binary/oversized input, numbering, labels and the actual
+command wrapper. The fixed `filter` hardware fixture writes and reads back a
+small SD report; it does not inspect personal data.
+
+Use file streams to compose the current tools:
+
+```sh
+find sd:/Workbench -type f > sd:/DSiDev/work/results/report-files.txt
+grep -F .tsv < sd:/DSiDev/work/results/report-files.txt
+strings sd:/apps/nds-shell/nds-shell.nds > sd:/Workbench/reports/shell-strings.txt
+grep -F -n DSiDev < sd:/Workbench/reports/shell-strings.txt
+```
+
+Pipelines remain a separate execution feature; the existing parser explicitly
+rejects them instead of pretending to execute multiple commands.

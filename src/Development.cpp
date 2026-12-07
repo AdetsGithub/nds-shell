@@ -14,6 +14,7 @@
 #include "NetworkProbe.hpp"
 #include "Parser.hpp"
 #include "Storage.hpp"
+#include "TextFilter.hpp"
 #include "WorkbenchLayout.hpp"
 #include "version.h"
 #include <cerrno>
@@ -46,6 +47,33 @@ static int idle()
 
 static int test(const char *name, char *result, size_t capacity)
 {
+	if (std::strcmp(name, "filter") == 0)
+	{
+		const char *input_path = "sd:/DSiDev/work/results/filter-input.tsv";
+		const char *output_path = "sd:/DSiDev/work/results/filter-output.tsv";
+		std::ofstream fixture(input_path);
+		fixture << "port\tstate\n2224\topen\n1\treset\n";
+		fixture.close();
+		if (!fixture)
+			return EIO;
+		std::ifstream input(input_path);
+		std::ofstream output(output_path);
+		GrepOptions options;
+		options.numbers = true;
+		FilterStats stats;
+		const int error = GrepFixed(input, output, "open", options, stats);
+		output.close();
+		if (error)
+			return error;
+		if (!output || stats.lines != 3 || stats.matches != 1)
+			return EIO;
+		std::ifstream readback(output_path);
+		const std::string text((std::istreambuf_iterator<char>(readback)), {});
+		if (text != "2:2224\topen\n")
+			return EIO;
+		std::snprintf(result, capacity, "{\"lines\":3,\"matches\":1,\"readback\":true}");
+		return 0;
+	}
 	if (std::strcmp(name, "find") == 0)
 	{
 		std::ofstream output("sd:/DSiDev/work/results/find.txt");

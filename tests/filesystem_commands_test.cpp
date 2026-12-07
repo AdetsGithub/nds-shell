@@ -147,6 +147,27 @@ int main()
 	Commands::find(ctx);
 	assert(!err.str().empty());
 	err.str("");
+	std::ofstream("ports.tsv") << "port state\n22 open\n23 reset\n";
+	out.str("");
+	err.str("");
+	args = {"grep", "-F", "-n", "open", "ports.tsv"};
+	Commands::grep(ctx);
+	assert(err.str().empty() && out.str() == "2:22 open\n");
+	out.str("");
+	in.clear();
+	in.str("from input\nother\n");
+	args = {"grep", "-F", "input"};
+	Commands::grep(ctx);
+	assert(err.str().empty() && out.str() == "from input\n");
+	out.str("");
+	args = {"grep", "-F", "", "ports.tsv"};
+	Commands::grep(ctx);
+	assert(out.str() == "port state\n22 open\n23 reset\n");
+	out.str("");
+	args = {"grep", "open", "ports.tsv"};
+	Commands::grep(ctx);
+	assert(!err.str().empty() && out.str().empty());
+	err.str("");
 	// Exercise the actual CLI wrappers, including options and binary input.
 	std::ofstream binary("triage.bin", std::ios::binary);
 	binary.write("abc\0defg\n", 9);

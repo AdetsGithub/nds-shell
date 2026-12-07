@@ -187,6 +187,7 @@ const Map MAP{
 	{"cd", cd},
 	{"ls", ls},
 	{"find", find},
+	{"grep", grep},
 	{"cat", cat},
 	{"rm", rm},
 	{"dns", dns},

@@ -166,3 +166,10 @@ Assignments before a command supply that command's environment; standalone
 assignments update the shell, with later values taking precedence. Quoted or
 expanded numeric words remain arguments rather than redirection descriptors.
 `DEBUG` reports token counts without printing command/argument contents.
+
+`grep -F [-n] [--] <literal> [files...]` filters text reports using literal,
+case-sensitive matching. `-n` adds line numbers. With input redirection it can
+read a stream, for example `grep -F -n reset < sd:/Workbench/reports/laptop.tsv`.
+It requires `-F`; regular expressions and multiline patterns are not implemented.
+Binary input and oversized lines/patterns produce an explicit incomplete-filter
+error. Use `strings`/`hexdump` for binary inspection.
