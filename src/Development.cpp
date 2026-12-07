@@ -53,8 +53,8 @@ static int test(const char *name, char *result, size_t capacity)
 		!ParseTokens(tokens, redirects, assignments, arguments) || arguments.size() != 2 || redirects.size() != 1)
 		return EIO;
 	// The fixture is controlled text only, never a user's shell session.
-	std::printf("\e[2J\e[HDSiDev nds-shell test\nBuild: %s\nParser: PASS\n", GIT_HASH);
-	std::snprintf(result, capacity, "{\"test\":\"smoke\",\"parser\":true,\"build\":\"%s\"}", GIT_HASH);
+	std::printf("\e[2J\e[HDSiDev nds-shell test\nBuild: %s\nParser: PASS\n", GIT_HASH.data());
+	std::snprintf(result, capacity, "{\"test\":\"smoke\",\"parser\":true,\"build\":\"%s\"}", GIT_HASH.data());
 	return 0;
 }
 void DevelopmentInit()

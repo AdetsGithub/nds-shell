@@ -199,6 +199,8 @@ if(NDSH_DEV_AGENT)
         devkit/third_party/hbmenu/nds_loader_arm9.c "${DEV_LOADER}/load_bin.c")
     target_include_directories(nds-shell PRIVATE devkit/include devkit/third_party/hbmenu "${DEV_LOADER}")
     target_compile_definitions(nds-shell PRIVATE NDSH_DEV_AGENT _NO_BOOTSTUB_)
+    set_source_files_properties(src/Development.cpp PROPERTIES
+        COMPILE_OPTIONS "-Wformat=2;-Werror=format")
     if(NDSH_DEV_LAUNCHER)
         target_compile_definitions(nds-shell PRIVATE NDSH_DEV_LAUNCHER)
     endif()
