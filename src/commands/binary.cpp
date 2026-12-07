@@ -8,6 +8,33 @@
 
 namespace Commands
 {
+void cmp(const Context &ctx)
+{
+	if (!Shell::fsInitialized())
+	{
+		ctx.err << "cmp: fs not initialized\n";
+		return;
+	}
+	if (ctx.args.size() != 3)
+	{
+		ctx.err << "usage: cmp <file1> <file2>\n";
+		return;
+	}
+	std::ifstream left(ctx.args[1], std::ios::binary), right(ctx.args[2], std::ios::binary);
+	if (!left || !right)
+	{
+		ctx.err << "cmp: cannot open " << (!left ? ctx.args[1] : ctx.args[2]) << '\n';
+		return;
+	}
+	BinaryTools::Comparison result;
+	const int error = BinaryTools::Compare(left, right, result, DevelopmentTick);
+	if (error)
+		ctx.err << "cmp: " << std::strerror(error) << " (comparison incomplete)\n";
+	else if (result.equal)
+		ctx.out << "identical (" << result.offset << " bytes)\n";
+	else
+		ctx.out << "different at byte " << result.offset + 1 << " (1-based)\n";
+}
 static bool Number(const std::string &text, uint64_t &value)
 {
 	const auto result = std::from_chars(text.data(), text.data() + text.size(), value);

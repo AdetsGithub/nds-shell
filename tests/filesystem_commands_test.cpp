@@ -200,6 +200,19 @@ int main()
 	assert(out.str().find("f2bde502bbf34ce8636f994f2cf023bef1fe3c13a0e2d581c9669918f0c14d18") != std::string::npos);
 	assert(out.str().find("+-----------------+") != std::string::npos);
 	assert(err.str().empty());
+	out.str("");
+	args = {"cmp", "triage.bin", "triage.bin"};
+	Commands::cmp(ctx);
+	assert(out.str() == "identical (9 bytes)\n" && err.str().empty());
+	std::ofstream("comparison.bin", std::ios::binary) << "abX";
+	out.str("");
+	args = {"cmp", "triage.bin", "comparison.bin"};
+	Commands::cmp(ctx);
+	assert(out.str() == "different at byte 3 (1-based)\n" && err.str().empty());
+	out.str("");
+	args = {"cmp", "triage.bin", "does-not-exist"};
+	Commands::cmp(ctx);
+	assert(out.str().empty() && !err.str().empty());
 	fs::current_path(original);
 	fs::remove_all(root);
 }

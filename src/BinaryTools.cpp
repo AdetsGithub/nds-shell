@@ -1,11 +1,40 @@
 // SPDX-License-Identifier: MIT
 #include "BinaryTools.hpp"
+#include <algorithm>
 #include <cerrno>
 #include <iomanip>
 #include <string>
 
 namespace BinaryTools
 {
+int Compare(std::istream &left, std::istream &right, Comparison &result, void (*tick)())
+{
+	result = {};
+	char a[4096], b[4096];
+	for (;;)
+	{
+		left.read(a, sizeof a);
+		right.read(b, sizeof b);
+		if (left.bad() || right.bad() || (left.fail() && !left.eof()) || (right.fail() && !right.eof()))
+			return EIO;
+		const auto count = std::min(left.gcount(), right.gcount());
+		if (tick)
+			tick();
+		for (std::streamsize i = 0; i < count; ++i)
+		{
+			if (a[i] != b[i])
+				return 0;
+			++result.offset;
+		}
+		if (left.gcount() != right.gcount())
+			return 0;
+		if (left.eof() && right.eof())
+		{
+			result.equal = true;
+			return 0;
+		}
+	}
+}
 int Hexdump(std::istream &input, std::ostream &output, uint64_t limit, void (*tick)())
 {
 	const auto flags = output.flags();

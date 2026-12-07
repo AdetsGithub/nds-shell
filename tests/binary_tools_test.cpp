@@ -1,4 +1,5 @@
 #include "BinaryTools.hpp"
+#include <algorithm>
 #include <cassert>
 #include <sstream>
 int main()
@@ -33,4 +34,34 @@ int main()
 	output.str("");
 	assert(BinaryTools::Strings(input, output, 4) == 0);
 	assert(output.str().size() == 200001);
+	// Compare binary inputs across block boundaries, including prefix/EOF cases.
+	const std::string original(8193, '\0');
+	auto compare = [](const std::string &a, const std::string &b)
+	{
+		std::istringstream left(a), right(b);
+		BinaryTools::Comparison result;
+		assert(BinaryTools::Compare(left, right, result) == 0);
+		const auto mismatch = std::mismatch(a.begin(), a.end(), b.begin(), b.end());
+		assert(result.equal == (a == b));
+		assert(result.offset == static_cast<uint64_t>(mismatch.first - a.begin()));
+	};
+	compare("", "");
+	compare("", original);
+	compare(original, "");
+	compare(original, original);
+	for (size_t at : {0u, 4095u, 4096u, 8192u})
+	{
+		auto changed = original;
+		changed[at] = '\xff';
+		compare(original, changed);
+		compare(changed, original);
+		compare(original, original.substr(0, at));
+		compare(original.substr(0, at), original);
+	}
+	input.clear();
+	input.str("unreadable");
+	input.setstate(std::ios::badbit);
+	std::istringstream readable("unreadable");
+	BinaryTools::Comparison result;
+	assert(BinaryTools::Compare(input, readable, result) != 0 && !result.equal);
 }

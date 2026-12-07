@@ -404,6 +404,18 @@ grep -F -n DSiDev < sd:/Workbench/reports/shell-strings.txt
 Pipelines remain a separate execution feature; the existing parser explicitly
 rejects them instead of pretending to execute multiple commands.
 
+## Binary comparison
+
+`cmp <file1> <file2>` provides a read-only binary comparison, useful for checking
+baseline versus updated artifacts locally. Its stream helper uses two 4 KiB
+buffers and reports the first differing offset or unequal EOF; the command
+prints one-based byte positions without exposing byte values. Read errors are
+reported as incomplete comparisons. Shell commands currently have no numeric
+exit-status contract, so this is an interactive/report tool rather than a POSIX
+status-code replacement. Native tests cover binary differences, both EOF orders,
+4 KiB boundaries, read failure and the actual command's file handling. Physical
+verification of this additional command is pending.
+
 ## Native file-copy compatibility
 
 A physical DS launch attempt reached `play` but returned "function not
@@ -434,7 +446,16 @@ runs file operations on a single thread. This fallback is not an atomic
 creation guarantee for other concurrent writers; operating systems supporting
 `O_EXCL` still enforce that flag. Native tests also model a driver ignoring the
 flag and require existing files and dangling links to remain untouched.
-Physical verification of the explicit guard is pending.
+Physical build `aacc8fe` passed the explicit-guard fixture: copied bytes matched
+their original SHA-256 and a changed-source overwrite was refused. The native
+suite also passed, including the driver model that ignores `O_EXCL`; the prior
+implementation was demonstrated to fail that model. Evidence is
+`local/workbench/copy-guard-device-test.json`,
+`local/workbench-copy-guard-check.status` and
+`local/copy-ignored-excl-negative.log`. The user then confirmed that `play @4`
+opened Mario Kart on build `aacc8fe` and returned to the development launcher.
+This confirms physical DS game handoff; saving and bootstrap return behavior
+have not been independently checked. A physical GBA attempt is now pending.
 
 The same build's physical `find` fixture traversed 1,269 entries and found both
 `sd:/BOOT.NDS` and `sd:/GBA`. Native tests completed with ASan/UBSan and all 14

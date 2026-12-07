@@ -94,6 +94,11 @@ editions include a GPL ROM loader; normal builds retain their existing behavior.
 
 ## DSi workbench tools
 
+`cmp <file1> <file2>` compares binary files without changing them. It reports
+the first differing byte (counting from one), including where one file ends,
+or confirms identical files with their byte count. It uses fixed-size buffers
+and keeps servicing the development connection while reading large files.
+
 `cd`, `pwd`, `ls`, and `cat` navigate the native SD card using ordinary relative
 or `sd:/` paths. `mkdir [-p] <paths...>` creates directories; `cp <source>
 <new-file>` copies a file; `mv <source> <new-path>` (also `rename`) moves it.

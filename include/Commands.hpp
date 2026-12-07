@@ -26,6 +26,7 @@ struct Context
 void wifi(const Context &);
 void find(const Context &);
 void grep(const Context &);
+void cmp(const Context &);
 void netcheck(const Context &);
 void sha256sum(const Context &);
 void fingerprint(const Context &);
